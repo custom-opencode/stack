@@ -116,6 +116,30 @@ else
 fi
 deactivate 2>/dev/null || true
 
+pypi_latest() {
+    curl -s --max-time 20 "https://pypi.org/pypi/$1/json" | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])" 2>/dev/null
+}
+venv_row() { # venv pip path, package, label
+    local pipbin=$1 pkg=$2 label=$3 cur latest
+    cur=$("$pipbin" show "$pkg" 2>/dev/null | grep '^Version' | awk '{print $2}')
+    latest=$(pypi_latest "$pkg")
+    if [ -n "$cur" ] && [ -n "$latest" ]; then
+        if [ "$cur" = "$latest" ]; then
+            row "✅" "$label" "$cur (pypi: current)"
+        else
+            row "⬆️" "$label" "$cur → $latest"
+            STALE=$((STALE+1))
+        fi
+    else
+        row "❓" "$label" "installed: ${cur:-?}"
+        FAILED=$((FAILED+1))
+    fi
+}
+venv_row "$STACK_DIR/jupyter-env/bin/pip" jupyterlab "JupyterLab (jupyter-env)"
+# mcp is deliberately pinned <2 in the venvs (2.x renamed FastMCP) — report
+# the installed version only, a "stale" verdict here would be noise
+row "ℹ️" "mcp (paraview-mcp-env, julia-mcp-env)" "$("$STACK_DIR/paraview-mcp-env/bin/pip" show mcp 2>/dev/null | grep '^Version' | awk '{print $2}') pinned <2 by design"
+
 # ── Julia
 JL_CUR=$(julia --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
 JL_LATEST=$(curl -s --max-time 20 https://julialang-s3.julialang.org/bin/versions.json | python3 -c "
