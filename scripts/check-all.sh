@@ -147,6 +147,19 @@ else
     echo "❌ not found"
 fi
 
+# BPMN Kit (CLI + MCP server + VS Code ext)
+echo -n "BPMN Kit: "
+BK_OK=0; BK_ALL=3
+command -v bpmnkit >/dev/null 2>&1 && BK_OK=$((BK_OK+1))
+MCP_BPMN="$(npm root -g 2>/dev/null)/@bpmnkit/cli/node_modules/.bin/bpmn-mcp"
+[ -x "$MCP_BPMN" ] && BK_OK=$((BK_OK+1))
+code --list-extensions 2>/dev/null | grep -q "^bpmnkit.bpmnkit$" && BK_OK=$((BK_OK+1))
+if [ "$BK_OK" -eq "$BK_ALL" ]; then
+    echo "✅ $BK_OK/$BK_ALL (CLI $(bpmnkit --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1), MCP server, VS Code ext)"
+else
+    echo "❌ $BK_OK/$BK_ALL (CLI/MCP/VS Code ext)"
+fi
+
 # Craft Apps (ArtCraft office suite)
 echo -n "Craft Apps: "
 CRAFT_OK=0; CRAFT_ALL=5

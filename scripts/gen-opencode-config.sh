@@ -112,6 +112,8 @@ PYEOF
 # Substitute the computed paths (quoted heredoc keeps {env:HOME} intact)
 BREWBIN="$(dirname "$(command -v brew 2>/dev/null)" 2>/dev/null)"
 [ -n "$BREWBIN" ] || BREWBIN="/opt/homebrew/bin"
+NPM_ROOT="$(npm root -g 2>/dev/null)"
+[ -n "$NPM_ROOT" ] || NPM_ROOT="$BREWBIN/lib/node_modules"
 sed -i '' \
     -e "s|__WOLFRAM_BIN__|$WOLFRAM_BIN|g" \
     -e "s|__SCHEMA__|\$schema|g" \
@@ -122,6 +124,7 @@ sed -i '' \
     -e "s|__MANIM_SERVER__|$MANIM_SERVER|g" \
     -e "s|__TLDRAW_ENTRY__|$TLDRAW_ENTRY|g" \
     -e "s|__BREWBIN__|$BREWBIN|g" \
+    -e "s|__NPM_ROOT__|$NPM_ROOT|g" \
     "$TARGET/.opencode/opencode.json"
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"

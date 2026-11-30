@@ -23,9 +23,9 @@ done
 ok "scripts ↔ docs cross-references"
 
 # 2. Counters match reality
-[ "$(ls -d "$STACK_DIR"/skills/*/ 2>/dev/null | wc -l | tr -d ' ')" -eq 8 ] || bad "expected 8 standalone skills in skills/"
+[ "$(ls -d "$STACK_DIR"/skills/*/ 2>/dev/null | wc -l | tr -d ' ')" -eq 9 ] || bad "expected 9 standalone skills in skills/"
 [ "$(grep -c '^[a-z]' "$STACK_DIR/aris-skills.txt")" -eq 14 ] || bad "expected 14 entries in aris-skills.txt"
-ok "hard counters (8 standalone skills, 14 ARIS)"
+ok "hard counters (9 standalone skills, 14 ARIS)"
 
 # 3. The numbers stated in AGENTS.template.md match the scripts' reality
 SETUP_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/setup.sh" | tail -1 | cut -d/ -f2)
@@ -33,7 +33,7 @@ UPDATE_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/update-all.sh" | 
 MCP_COUNT=$(python3 -c "import json; print(len(json.load(open('$STACK_DIR/stack.json'))['mcp']))" 2>/dev/null)
 grep -q "($SETUP_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "setup.sh really has $SETUP_STEPS steps — docs say otherwise"
 grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "update-all.sh really has $UPDATE_STEPS steps — docs say otherwise"
-grep -q "10 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 10 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 10"
+grep -q "11 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 11 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 11"
 ok "docs counters match script reality ($SETUP_STEPS setup steps, $UPDATE_STEPS update steps, $MCP_COUNT MCP)"
 
 # 3b. The manifest is valid JSON and internally consistent
@@ -42,11 +42,11 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 names = [m["name"] for m in d["mcp"]]
 assert len(names) == len(set(names)), f"duplicate MCP names: {names}"
-assert len(names) == 10, f"expected 10 MCP servers, got {len(names)}"
+assert len(names) == 11, f"expected 11 MCP servers, got {len(names)}"
 assert d["opencode"]["brew"] == "anomalyco/tap/opencode-v2"
 print("manifest OK")
 PYEOF
-ok "stack.json manifest (10 MCP, official opencode tap, craft apps list)"
+ok "stack.json manifest (11 MCP, official opencode tap, craft apps list)"
 
 # 4. Template integrity: placeholder + markers the render pipeline depends on
 grep -q '{{STACK}}' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md lost the {{STACK}} placeholder"
