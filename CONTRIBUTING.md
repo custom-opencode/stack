@@ -39,7 +39,7 @@ green. There is no CI; these checks run when someone runs them.
 A stack = a declaration of components (`stack.json`) + the same lifecycle
 scripts. To derive a new stack:
 
-1. Fork/copy this repo (or start from `stack.template/`); edit `stack.json` — MCP servers (the OpenCode config is generated from this list), brew formulae/casks, npm CLIs, craft apps, skills groups.
+1. Fork/copy this repo; edit `stack.json` — MCP servers (the OpenCode config is generated from this list), brew formulae/casks, npm CLIs, craft apps, skills groups.
 2. Edit `AGENTS.template.md` (agent-facing instructions: first start, tools) and `STACK.md` (user manual) for your component set; keep the counters consistent — `bash scripts/check-docs.sh` enforces them.
 3. The lifecycle scripts read the manifest, but new component-specific install steps must be wired into `setup.sh`, and their artifacts registered in `teardown.sh` so uninstall stays complete.
 4. The user experience stays the same: clone → `opencode` → "Set up the stack" — the agent leads.
