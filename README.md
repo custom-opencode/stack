@@ -8,6 +8,14 @@
 
 ---
 
+## What this is
+
+An agent-maintained tool stack for terminal OpenCode on macOS. Components come
+from official upstreams only: Wolfram Engine, Julia, Manim, ParaView, MacTeX,
+tldraw, VS Code, Firecrawl, Craft Apps (office documents, UI design). Project
+configs are generated per folder — nothing installs globally. The user runs
+one command; the agent does the rest.
+
 ## Constructor
 
 **1. Install OpenCode**
@@ -35,6 +43,8 @@ Set up the stack
 
 **5. You only ever do what only a human can do: type answers, click links, confirm in the browser.**
 
+The proxy is optional: without it the stack works on a direct connection.
+
 ## Destructor
 
 ```bash
@@ -60,3 +70,8 @@ Run with `--dry` first to audit every action without executing anything.
 
 Components (MCP servers, brew/npm lists, craft apps) are declared in `stack.json`; the OpenCode project config is generated from that manifest. Building another stack from this one: see CONTRIBUTING.md.
 
+## Known limitations
+
+- `setup.sh` reads component lists from `stack.json` but keeps an imperative step order — a derived stack wires its own install steps in.
+- The manifest is parsed with grep, not a JSON library, so its canonical formatting is load-bearing; `check-docs.sh` catches a broken format.
+- No CI: the checks run when the agent runs them, not automatically on push.
