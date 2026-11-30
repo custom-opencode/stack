@@ -1,0 +1,17 @@
+{
+  "$comment": "Template manifest for a derived stack. Copy the parent stack repo, replace this file and adjust AGENTS.template.md / STACK.md. Same rules as the research stack: canonical single-line-ish JSON, 10 MCP servers here is only an example.",
+  "opencode": {
+    "brew": "anomalyco/tap/opencode-v2",
+    "upstream": "https://github.com/anomalyco/opencode"
+  },
+  "brew": {
+    "formulae": ["node"],
+    "casks": [],
+    "casks_conditional": []
+  },
+  "npm": { "global": [], "tldraw_cli": null },
+  "mcp": [],
+  "craft_apps": [],
+  "skills": { "dir": "skills-store", "aris": { "list": "aris-skills.txt", "count": 0 }, "standalone_dir": "skills" },
+  "vscode_extensions": []
+}

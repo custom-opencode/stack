@@ -50,8 +50,15 @@ else
 fi
 
 # ── brew formulae + casks from the manifest
-BREW_OUTDATED=$(brew outdated --verbose 2>/dev/null | grep -E "$(python3 -c "import json; d=json.load(open('$MANIFEST')); print('|'.join(d['brew']['formulae']+d['brew']['casks']))")" || true)
-python3 -c "import json; d=json.load(open('$MANIFEST')); print('\n'.join(d['brew']['formulae']+d['brew']['casks']))" | while read -r pkg; do
+BREW_PKGS=$(python3 -c "
+import json
+d=json.load(open('$MANIFEST'))
+names=[p for p in d['brew']['formulae']]
+names+=[c['name'] for c in d['brew']['casks']]
+names+=[c['name'] for c in d['brew'].get('casks_conditional',[])]
+print('|'.join(names))")
+BREW_OUTDATED=$(brew outdated --verbose 2>/dev/null | grep -E "$BREW_PKGS" || true)
+echo "$BREW_PKGS" | tr '|' '\n' | while read -r pkg; do
     if echo "$BREW_OUTDATED" | grep -q "$pkg"; then
         echo "⬆️ brew: $pkg — $(echo "$BREW_OUTDATED" | grep "$pkg" | awk '{print $NF}')"
     else

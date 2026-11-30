@@ -43,7 +43,7 @@ elif npm ls -g opencode-ai opencode >/dev/null 2>&1; then
 elif command -v opencode &>/dev/null; then
     OC_UPDATE="self"
 fi
-BREW_UPGRADE_PKGS="node python@3.12 gh ffmpeg ripgrep"
+BREW_UPGRADE_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"formulae": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
 case "$OC_UPDATE" in
     brew) echo "  opencode: updating via brew"; BREW_UPGRADE_PKGS="$BREW_UPGRADE_PKGS $OC_BREW_NAME" ;;
     npm)  npm update -g opencode-ai opencode >/dev/null 2>&1 || echo "  opencode npm update: skipped" ;;
@@ -170,7 +170,9 @@ echo ""
 # ═══════════════════════════════════════
 
 echo ">>> 7/15 npm global CLI..."
-npm install -g --allow-scripts=puppeteer firecrawl-cli@latest @kitschpatrol/tldraw-cli@latest || echo "  npm: partial update (sudo may be needed, or check the network)"
+NPM_GLOBALS="$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"tldraw_cli": "[^"]*"' | cut -d'"' -f4)"
+NPM_GLOBALS=$(echo "$NPM_GLOBALS" | tr ' ' '\n' | grep . | sed 's/$/@latest/' | paste -sd ' ' -)
+npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
 echo "  firecrawl-cli: $(firecrawl --version 2>/dev/null || echo 'not installed')"
 echo "  tldraw CLI: $(tldraw --version 2>/dev/null || echo 'not installed')"
 
@@ -334,19 +336,12 @@ else
 fi
 echo ""
 
-# Craft Apps (WordCraft, GridCraft, DeckCraft, PdfCraft, FigCraft): compare
-# the installed version with the latest GitHub release. Outdated GUI apps
-# are updated via craft-install.sh; headless CLI is updated here.
+# Craft Apps: compare the installed version with the latest GitHub release.
+# Outdated GUI apps are updated via craft-install.sh; headless CLI is updated here.
 echo "  Craft Apps..."
 CRAFT_GUI_OUTDATED=0
-for repo in wordcraft gridcraft deckcraft pdfcraft figcraft; do
-    case "$repo" in
-        wordcraft) APP_NAME="WordCraft" ;;
-        gridcraft) APP_NAME="GridCraft" ;;
-        deckcraft) APP_NAME="DeckCraft" ;;
-        pdfcraft)  APP_NAME="PdfCraft" ;;
-        figcraft)  APP_NAME="FigCraft" ;;
-    esac
+for repo in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"'); do
+    APP_NAME="${repo^}"
     INSTALLED=""
     [ -d "/Applications/$APP_NAME.app" ] && \
         INSTALLED=$(defaults read "/Applications/$APP_NAME.app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null)
