@@ -341,7 +341,15 @@ echo ""
 echo "  Craft Apps..."
 CRAFT_GUI_OUTDATED=0
 for repo in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"'); do
-    APP_NAME="${repo^}"
+    APP_NAME=""
+    case "$repo" in
+        wordcraft) APP_NAME="WordCraft" ;;
+        gridcraft) APP_NAME="GridCraft" ;;
+        deckcraft) APP_NAME="DeckCraft" ;;
+        pdfcraft)  APP_NAME="PdfCraft" ;;
+        figcraft)  APP_NAME="FigCraft" ;;
+    esac
+    [ -z "$APP_NAME" ] && APP_NAME="$repo"
     INSTALLED=""
     [ -d "/Applications/$APP_NAME.app" ] && \
         INSTALLED=$(defaults read "/Applications/$APP_NAME.app/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null)
