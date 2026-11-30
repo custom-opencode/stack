@@ -41,10 +41,20 @@ needed for actual deployment.
    bpmnkit diff old.bpmn new.bpmn               # reviewer-style report
    ```
 
-5. **MCP alternative (Code Mode).** For conversational editing compose a
-   diagram as compact JSON and call `tools.bpmnkit.compose_diagram`,
-   `add_elements`, `update_element`, `find_connectors`, `add_http_call`.
-   Discovery inside the sandbox: `tools.bpmnkit.sdk_search("...")`.
+5. **MCP alternative (Code Mode).** `tools.bpmnkit.*` — schema quirks verified live:
+   - `replace_diagram({ diagram })` — full replace; **flows use `from:`/`to:`**
+     (NOT `sourceRef`); default gateway branch = `isDefault: true`; FEEL
+     conditions start with `=` (`condition: "=approved"`). The server runs the
+     Camunda deploy-gate on every change and refuses non-deployable diagrams.
+   - `compose_diagram({ code })` runs **JavaScript** (sync, no await) against the
+     `Bridge` API: `mcpGetDiagram()`, `mcpReplaceDiagram(jsonString)`,
+     `mcpAddElements(processId, elementsJson, flowsJson)` — pass **JSON strings**,
+     not objects; also `mcpExportXml(processId)`, `mcpUpdateElement`,
+     `mcpSetCondition`, `mcpAddHttpCall`. Replies carry a `Deploy check:` trailer.
+   - `add_elements({ processId, flows })` also uses `from:`/`to:`.
+   - `sdk_search` / `sdk_execute` — JS against `@bpmnkit/core`; input XML via the `xml` arg.
+   - For HTTP/API steps use `add_http_call`; for connectors `find_connectors` →
+     `add_connector` (133 bundled templates: Slack, GitHub, OpenAI, ...).
 
 6. **Render / show the human:**
    - `bpmnkit render x.bpmn -o x.png` (or SVG without `-o`) — static image;
