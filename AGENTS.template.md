@@ -11,7 +11,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 
 ### Golden rules
 
-- Ask before you install nothing — setup.sh handles installation; you handle configuration.
+- Don't ask before installing — setup.sh handles installation; you handle configuration.
 - Every optional feature (proxy, git identity, Wolfram, Firecrawl, sudo) is a question with a consequence: if the user declines, tell them plainly what will not work. Declined = skipped, never half-configured.
 - Never run `scripts/teardown.sh` while debugging — it is for full removal only. Never pipe canned answers into it.
 - An existing filled `first-start.txt` or an existing `~/.stack-secrets.sh` means personal data is already known: do NOT delete or overwrite it. `scripts/apply-first-start.sh` is idempotent and safe to re-run; an EMPTY form is not.
@@ -37,9 +37,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 9. Wolfram license: check `bash {{STACK}}/scripts/check-wolfram-license.sh`; if expired, try `wolframscript -activate` non-interactively with the WOLFRAM_ID/PASS from the form; if those are absent — the user signs in interactively in `wolframscript`.
 10. Firecrawl (optional): ask the user for the API key (firecrawl.dev → dashboard) and run it yourself: `firecrawl login -k <key>`; if the user prefers not to paste the key, run `firecrawl login --browser` — the command runs in your terminal, the user only confirms in the browser. Verify with `firecrawl --status`.
 11. Projects: ask which folders should use the stack, then `bash {{STACK}}/scripts/new-project.sh <path>` for each (any folder, git not required).
-12. Finish: `bash {{STACK}}/scripts/check-all.sh` — every row must be ✅ — and remind the user once more to restart OpenCode in each project folder (the config was generated mid-session).
-
-Interactive-by-design (only the user can do them): sudo password prompts, browser confirmations (gh device login, Firecrawl login, Wolfram sign-in). Everything else — you run and verify yourself.
+12. Finish: `bash {{STACK}}/scripts/check-all.sh` — every row must be ✅ — and remind the user to restart OpenCode in each project folder (the config was generated mid-session).
 
 ## Repository map ({{STACK}})
 
@@ -108,7 +106,7 @@ Interactive-by-design (only the user can do them): sudo password prompts, browse
 
 ### Julia
 - Via juliaup; CLI: `julia`; MCP server: `julia`
-- Packages: LinearAlgebra, SparseArrays, Plots, DifferentialEquations, StaticArrays, Optim, JuMP, IJulia, Flux, Turing, DataFrames, CSV, ForwardDiff, SymPy, SpecialFunctions, StatsBase, Distributions, Polynomials, FFTW, IterativeSolvers
+- Packages: 20 preinstalled (full list in STACK.md §4); add more: `julia -e 'using Pkg; Pkg.add("PackageName")'`
 
 ### tldraw
 - MCP server: `tldraw` (30+ tools; server: `{{STACK}}/tldraw-mcp/`, Node.js, zero browser deps)
@@ -117,7 +115,7 @@ Interactive-by-design (only the user can do them): sudo password prompts, browse
 - The MCP reliably creates/saves/edits `.tldr`; live sync with an already-open desktop canvas is not guaranteed
 
 ### Craft Apps (office documents, ArtCraft)
-- WordCraft / GridCraft / DeckCraft / PdfCraft / FigCraft — Word/Excel/PowerPoint/PDF/UI design, in /Applications (pre-release; keep backups of important documents)
+- WordCraft / GridCraft / DeckCraft / PdfCraft / FigCraft — Word/Excel/PowerPoint/PDF/UI design, in /Applications
 - MCP servers: `wordcraft`, `gridcraft`, `deckcraft`, `pdfcraft`, `figcraft`; headless CLI: `{{STACK}}/craft-cli/<name>-cli` (convert, run, inspect, info, commands)
 - **Final office deliverables (.docx/.xlsx/.pptx/.pdf) go through Craft Apps**, not python scripts
 - `.tex` compilation is still pdflatex; WordCraft only imports/exports .tex

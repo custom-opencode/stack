@@ -183,7 +183,7 @@ fi
 pip install "mcp[cli]<2" "anyio[asyncio]<5"
 deactivate
 echo "  paraview-mcp-env ready"
-# ParaView MCP patches (see README «Known fixes» in AGENTS):
+# ParaView MCP patches (see AGENTS.md, «Known MCP fixes»):
 # 1) FastMCP API: system_prompt → instructions (mcp 1.x)
 # 2) pvpython's bundled typing_extensions is too old for anyio — fresh copy in the repo dir
 sed -i '' 's/FastMCP("ParaView", system_prompt=default_prompt)/FastMCP("ParaView", instructions=default_prompt)/' \
@@ -256,7 +256,7 @@ mkdir -p "$STACK_DIR/craft-cli"
 CRAFT_REPOS="wordcraft gridcraft deckcraft pdfcraft figcraft"
 # Fallback in case the GitHub API is unavailable (update-all.sh will
 # upgrade to the current versions itself later).
-CRAFT_FALLBACK="wordcraft=0.18.1 gridcraft=0.19.1 deckcraft=0.18.1 pdfcraft=0.21.1 figcraft=0.18.1"
+CRAFT_FALLBACK="wordcraft=0.19.1 gridcraft=0.20.0 deckcraft=0.20.0 pdfcraft=0.23.0 figcraft=0.19.0"
 for name in $CRAFT_REPOS; do
     ver=$(curl -s --max-time 20 "https://api.github.com/repos/storytold/$name/releases/latest" \
         | grep -o '"tag_name": "[^"]*"' | cut -d'"' -f4 | sed 's/^v//')
@@ -311,7 +311,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 8. SKILLS (store: $STACK_DIR/skills-store)
+# 9. SKILLS (store: $STACK_DIR/skills-store)
 # ═══════════════════════════════════════
 
 echo ">>> 9/12 Skills (assemble into $STACK_DIR/skills-store)..."
@@ -326,7 +326,7 @@ fi
 bash "$STACK_DIR/scripts/consolidate-skills.sh"
 
 # ═══════════════════════════════════════
-# 9. JULIA PACKAGES
+# 10. JULIA PACKAGES
 # ═══════════════════════════════════════
 
 echo ">>> 10/12 Julia packages..."
@@ -341,7 +341,7 @@ Pkg.add([
 ' 2>/dev/null || echo "  Julia: package install skipped (retry manually: julia → Pkg.add(...))"
 
 # ═══════════════════════════════════════
-# 10. OPENCODE CONFIG (project)
+# 11. OPENCODE CONFIG (project)
 # ═══════════════════════════════════════
 
 echo ">>> 11/12 Generating the OpenCode config..."

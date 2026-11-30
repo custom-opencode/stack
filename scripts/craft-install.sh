@@ -1,17 +1,15 @@
 #!/bin/bash
-# Install/update GUI Craft Apps (ArtCraft) applications in /Applications
-# Replaces ArtCraft Launcher: finds fresh versions on GitHub itself and
-# updates only the apps whose version changed.
+# Install/update GUI Craft Apps (ArtCraft) applications in /Applications.
+# Finds fresh versions on GitHub itself and updates only the apps whose
+# version changed.
 #
-# Run in the USER'S TERMINAL (not from OpenCode — its sandbox
-# blocks hdiutil). Path: $STACK_DIR/scripts/craft-install.sh. DMGs are cached in
-# $STACK_DIR/craft-downloads/ (gitignored).
-# blocks hdiutil):
-#   bash $STACK_DIR/craft-downloads/install-craft-apps.sh [--force]
+# Run in the USER'S TERMINAL (not from OpenCode — its sandbox blocks
+# hdiutil). DMGs are cached in $STACK_DIR/craft-downloads/ (gitignored):
+#   bash $STACK_DIR/scripts/craft-install.sh [--force]
 set -uo pipefail
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$STACK_DIR/craft-downloads"
 cd "$DIR"
 FORCE=${1:-}
 

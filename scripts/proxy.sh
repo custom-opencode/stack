@@ -59,15 +59,6 @@ STACK_PROXY_HTTP="http://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_HTTP_PORT"
 STACK_PROXY_SOCKS="socks5://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_SOCKS_PORT"
 STACK_PROXY_EXPIRES="$PROXY_EXPIRES"
 
-_stack_proxy_export_env() {
-    export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES
-    export http_proxy="$STACK_PROXY_HTTP" HTTP_PROXY="$STACK_PROXY_HTTP"
-    export https_proxy="$STACK_PROXY_HTTP" HTTPS_PROXY="$STACK_PROXY_HTTP"
-    export all_proxy="$STACK_PROXY_SOCKS"
-    export no_proxy="localhost,127.0.0.1,::1,*.local"
-    export NO_PROXY="$no_proxy"
-}
-
 _stack_proxy_expiry() {
     local epoch now diff fmt
     epoch=""

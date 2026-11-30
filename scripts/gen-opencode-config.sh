@@ -157,7 +157,9 @@ cat > "$TARGET/.opencode/opencode.json" << 'CONF'
     },
     "figcraft": {
       "type": "local",
-      "command": ["__STACK__/craft-cli/figcraft-cli", "mcp"],
+      "command": ["__STACK__/craft-cli/figcraft-cli", "mcp",
+                  "--automation-read-root", "__HOME__",
+                  "--automation-write-root", "__HOME__"],
       "enabled": true,
       "timeout": 120000
     }
@@ -174,12 +176,11 @@ sed -i '' \
     -e "s|__SCHEMA__|\$schema|g" \
     -e "s|__WOLFRAM_BASE__|$WOLFRAM_BASE|g" \
     -e "s|__STACK__|$STACK_DIR|g" \
+    -e "s|__HOME__|$HOME|g" \
     -e "s|__JULIA_SERVER__|$JULIA_SERVER|g" \
     -e "s|__MANIM_SERVER__|$MANIM_SERVER|g" \
     -e "s|__TLDRAW_ENTRY__|$TLDRAW_ENTRY|g" \
     -e "s|__BREWBIN__|$BREWBIN|g" \
     "$TARGET/.opencode/opencode.json"
-
-# JSON validation
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"
