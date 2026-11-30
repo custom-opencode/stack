@@ -1,38 +1,43 @@
-
-__pycache__/
+# macOS
 .DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# OpenCode local config and secrets
 .opencode/
 .stack-secrets.sh
-*.pyc
-# Craft Apps (ArtCraft office suite)
-# External repos (cloned by setup.sh)
-# macOS
-# Node
-# OpenCode local config
-# Python
-# Python venv
-# Skills runtime store (assembled from skills/, ARIS clone, firecrawl)
-aris-research-repo/
-craft-cli/
-craft-downloads/
+
+# Owner's personal files (local only)
+workflow.txt
 first-start.txt
-julia-mcp-env/
+projects.txt
+.brew-pre-manifest.txt
+
+# Skills runtime store (assembled from skills/, ARIS clone, firecrawl)
+skills-store/
+
+# Cloned external repos (by setup.sh)
+aris-research-repo/
 julia-mcp/
+manim-mcp/
+paraview-mcp/
+tldraw-mcp/
+WolframLanguageForJupyter/
+
+# Environments
+julia-mcp-env/
 jupyter-env/
 manim-env/
-manim-mcp/
 paraview-mcp-env/
-paraview-mcp/
-projects.txt
-skills-store/
-tldraw-mcp/
-tldraw-mcp/dist/
-tldraw-mcp/node_modules/
-WolframLanguageForJupyter/
+
+# Craft Apps: headless CLIs and DMG cache
+craft-cli/
+craft-downloads/
+
 # Craft Apps GUI assets (source of the README banner — lives locally, not in the repo)
 assets/
-# Owner's personal git flow (local only)
-workflow.txt
+
+# Scratch
 /painting.tldraw
-/painting.tldraw
-.brew-pre-manifest.txt

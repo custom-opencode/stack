@@ -19,16 +19,9 @@
 ## 3. ParaView
 
 - GUI + pvpython. Auto-detect: `PVAPP=$(ls -d /Applications/ParaView-*.app | head -1)`. Python API: `paraview.simple`.
-- **MCP startup workflow (required):**
-  ```bash
-  PVAPP=$(ls -d /Applications/ParaView-*.app | head -1)
-  open "$PVAPP"                                                    # 1. GUI
-  nohup "$PVAPP/Contents/bin/pvserver" --multi-clients --server-port=11111 &   # 2. pvserver
-  # 3. GUI: File → Connect → localhost:11111
-  "$PVAPP/Contents/bin/pvpython" $STACK/paraview-mcp/paraview_bridge.py       # 4. TCP bridge
-  ```
-  Shutdown: close the GUI; `kill $(pgrep -f pvserver) $(pgrep -f paraview_bridge)`.
-- Screenshots: MCP screenshots are NOT available (bridge runs in a separate pvprocess). Press `P` in the GUI to save into `$STACK/paraview-mcp/screenshots/` and give the agent the path.
+- **MCP:** launched via `$STACK/scripts/paraview-run.sh` (referenced by the generated config) — sets PYTHONPATH/DYLD_LIBRARY_PATH and auto-starts a headless pvserver on :11111 if none is running. Works out of the box, no GUI needed.
+- Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
+- Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
 - MCP tools: load_data, create_source, create_isosurface, create_slice, toggle_volume_rendering, color_by, rotate_camera, reset_camera, plot_over_line, warp_by_vector, create_streamline, get_pipeline.
 - Env: `$STACK/paraview-mcp-env`. Update: `brew upgrade --cask paraview` + `pip install -U` in that env. Docs: https://docs.paraview.org/
 
@@ -63,7 +56,7 @@ Keys: `Cmd+P` file, `Cmd+Shift+P` command, `` Cmd+` `` terminal, `Cmd+Shift+F` s
 | Wolfram | Wolfram Language computation (AgentTools) |
 | julia | Persistent Julia sessions |
 | manim | Headless animation rendering |
-| ParaView | 3D visualization (TCP bridge, workflow above) |
+| ParaView | 3D visualization (headless pvserver, §3) |
 | tldraw | Whiteboard canvas, 30+ tools |
 | wordcraft · gridcraft · deckcraft · pdfcraft · figcraft | Office documents via Craft Apps |
 
@@ -95,7 +88,7 @@ $STACK/craft-cli/wordcraft-cli commands --json         # all app commands
 # ports: wordcraft 7981 · gridcraft 7982 · deckcraft 7983 · pdfcraft 7984 · figcraft 7985
 ```
 
-The apps are pre-release: complex MS Office files open best-effort — keep backups. Final office deliverables go through Craft Apps, not python scripts. `.tex` compilation stays pdflatex. Detailed agent workflow: the `craft-office` skill.
+Craft Apps update via `craft-install.sh` (GitHub releases are the source of truth). Final office deliverables go through Craft Apps, not python scripts. `.tex` compilation stays pdflatex. Detailed agent workflow: the `craft-office` skill.
 
 ## Network (proxy.sh)
 

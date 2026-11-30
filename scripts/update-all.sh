@@ -54,6 +54,7 @@ brew upgrade $BREW_UPGRADE_PKGS 2>/dev/null || echo "  brew: some packages updat
 brew cleanup --prune=all --quiet 2>/dev/null
 echo ""
 echo ">>> 3/15 Apple (Command Line Tools, system updates)..."
+# 3. APPLE (Command Line Tools)
 # CLT is updated via softwareupdate (not via brew). An outdated CLT
 # breaks building brew formulae from source (see the pkgconf incident).
 CLT_PATH=$(xcode-select -p 2>/dev/null)
@@ -81,7 +82,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 3. EXTERNAL MCP REPOS
+# 4. EXTERNAL MCP REPOS
 # ═══════════════════════════════════════
 
 echo ">>> 4/15 External MCP repositories..."
@@ -95,7 +96,7 @@ done
 echo ""
 
 # ═══════════════════════════════════════
-# 4. TLDRAW MCP BUILD
+# 5. TLDRAW MCP BUILD
 # ═══════════════════════════════════════
 
 echo ">>> 5/15 tldraw MCP build..."
@@ -110,7 +111,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 5. PYTHON VENVS (4)
+# 6. PYTHON VENVS (4)
 # ═══════════════════════════════════════
 
 echo ">>> 6/15 Python venv..."
@@ -165,7 +166,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 6. NPM GLOBAL CLI
+# 7. NPM GLOBAL CLI
 # ═══════════════════════════════════════
 
 echo ">>> 7/15 npm global CLI..."
@@ -209,7 +210,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 7. ARIS SKILLS (list from aris-skills.txt)
+# 9. ARIS SKILLS (list from aris-skills.txt)
 # ═══════════════════════════════════════
 
 echo ">>> 9/15 ARIS skills..."
@@ -221,7 +222,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 8. STANDALONE SKILLS
+# 10. STANDALONE SKILLS
 # ═══════════════════════════════════════
 
 echo ">>> 10/15 Skills (assemble into $STACK_DIR/skills-store)..."
@@ -229,7 +230,7 @@ bash "$STACK_DIR/scripts/consolidate-skills.sh" || echo "  Consolidation: skippe
 echo ""
 
 # ═══════════════════════════════════════
-# 9. JULIA (environment migration + IJulia)
+# 11. JULIA (environment migration + IJulia)
 # ═══════════════════════════════════════
 
 echo ">>> 11/15 Julia..."
@@ -306,7 +307,7 @@ end
 echo ""
 
 # ═══════════════════════════════════════
-# 10. WOLFRAM
+# 12. WOLFRAM
 # ═══════════════════════════════════════
 
 echo ">>> 12/15 Wolfram..."
@@ -334,9 +335,10 @@ fi
 echo ""
 
 # Craft Apps (WordCraft, GridCraft, DeckCraft, PdfCraft, FigCraft): compare
-# the installed version with the latest GitHub release. GUI updates go
-# through craft-install.sh — here only checking + headless CLI.
+# the installed version with the latest GitHub release. Outdated GUI apps
+# are updated via craft-install.sh; headless CLI is updated here.
 echo "  Craft Apps..."
+CRAFT_GUI_OUTDATED=0
 for repo in wordcraft gridcraft deckcraft pdfcraft figcraft; do
     case "$repo" in
         wordcraft) APP_NAME="WordCraft" ;;
@@ -353,7 +355,8 @@ for repo in wordcraft gridcraft deckcraft pdfcraft figcraft; do
     if [ -z "$INSTALLED" ]; then
         echo "  $APP_NAME: not installed (install: bash $STACK_DIR/scripts/craft-install.sh)"
     elif [ -n "$LATEST" ] && [ "$INSTALLED" != "$LATEST" ]; then
-        echo "  $APP_NAME: $INSTALLED → $LATEST available — update: bash $STACK_DIR/scripts/craft-install.sh"
+        echo "  $APP_NAME: $INSTALLED → $LATEST available — updating GUI via craft-install.sh"
+        CRAFT_GUI_OUTDATED=1
     else
         echo "  $APP_NAME: $INSTALLED up to date"
     fi
@@ -387,6 +390,14 @@ for repo in wordcraft gridcraft deckcraft pdfcraft figcraft; do
         fi
     fi
 done
+# GUI updates: run craft-install.sh once if any app is outdated (it
+# re-checks each app and only downloads what is missing)
+if [ "$CRAFT_GUI_OUTDATED" = "1" ]; then
+    echo "  GUI apps outdated — running craft-install.sh..."
+    bash "$STACK_DIR/scripts/craft-install.sh" || echo "  ⚠️ craft-install.sh failed — run it manually"
+else
+    echo "  GUI apps: up to date"
+fi
 # ── Firecrawl: account credits (refresh monthly) ──
 echo "  Firecrawl credits..."
 FC=$(firecrawl credits 2>/dev/null | grep -m1 "Remaining Credits" | grep -o "[0-9,]\+" | tr -d ',')
@@ -403,14 +414,14 @@ bash "$STACK_DIR/scripts/proxy.sh" expiry 2>/dev/null || echo "  ⚠️ proxy ch
 echo ""
 
 # ═══════════════════════════════════════
-# 11. CHECK
+# 13. CHECK
 # ═══════════════════════════════════════
 
 echo ">>> 13/15 Stack check..."
 bash "$STACK_DIR/scripts/check-all.sh"
 
 # ═══════════════════════════════════════
-# 12. AGENTS.md SYNC
+# 14. AGENTS.md SYNC
 # ═══════════════════════════════════════
 
 echo ""
@@ -418,7 +429,7 @@ echo ">>> 14/15 AGENTS.md sync..."
 bash "$STACK_DIR/scripts/sync-agents.sh" --no-hint
 
 # ═══════════════════════════════════════
-# 13. FINAL
+# 15. FINAL
 # ═══════════════════════════════════════
 
 echo ""
