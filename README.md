@@ -8,14 +8,6 @@
 
 ---
 
-## What this is
-
-An agent-maintained tool stack for terminal OpenCode on macOS. Components come
-from official upstreams only: Wolfram Engine, Julia, Manim, ParaView, MacTeX,
-tldraw, VS Code, Firecrawl, Craft Apps (office documents, UI design). Project
-configs are generated per folder — nothing installs globally. The user runs
-one command; the agent does the rest.
-
 ## Constructor
 
 **1. Install OpenCode**
@@ -43,35 +35,34 @@ Set up the stack
 
 **5. You only ever do what only a human can do: type answers, click links, confirm in the browser.**
 
-The proxy is optional: without it the stack works on a direct connection.
+The agent installs everything (proxy optional — without it the stack works on a direct connection), keeps components from official upstreams only, and declares them in `stack.json`; the OpenCode project config is generated from that manifest. Nothing installs globally.
 
 ## Destructor
+
+Say it in chat, e.g. **"Tear down the stack"** — the agent runs:
 
 ```bash
 bash scripts/teardown.sh [--deep] [--dry]
 ```
 
-Removes everything the stack installed or changed:
+The agent performs every step and confirms each removal with you (`y/N`, or `--yes` to confirm everything). It removes only what the stack installed or changed:
 
 - detaches the stack from all projects (project-scoped MCP configs and skills go with them — none of it is global)
 - cleans files it wrote: `.zshrc` proxy block, `~/.stack-secrets.sh`, `~/.stack-wolfram.conf`, Firecrawl state
 - removes generated artifacts: venvs, cloned MCP repos, `craft-cli`, skills-store
+- Craft Apps, VS Code extensions, npm CLIs, browser caches, brew packages, Julia depot, Firecrawl state, the Wolfram AgentTools paclet
 - with `--deep`: brew packages the stack added (identified against `.brew-pre-manifest.txt` — a snapshot of what existed before installation)
-- every removal asks `y/N`: Craft Apps, VS Code extensions, npm CLIs, browser caches, brew packages, Julia depot, Firecrawl state, the Wolfram AgentTools paclet (or use `--yes` to answer `y` to everything)
 
-**Never touched:** OpenCode itself, the stack git repo, Wolfram license data, and anything the user had before installation.
+**Never touched:** OpenCode itself, the stack git repo, Wolfram license data, and anything you had before installation.
 
-Run with `--dry` first to audit every action without executing anything.
+The agent can audit first: `--dry` prints every action without executing anything.
 
 ## Maintenance (the agent does it)
 
-- `bash scripts/ecosystem-watch.sh` — one read-only report: every component vs its official upstream (OpenCode tap, brew, Craft releases, npm, pypi, julialang) plus expiry dates (Wolfram license, proxy).
-- `bash scripts/update-all.sh` — applies everything stale; `bash scripts/check-all.sh` — health check.
+The agent runs these itself — on request ("update the stack", "is everything healthy?") or on its own schedule:
 
-Components (MCP servers, brew/npm lists, craft apps) are declared in `stack.json`; the OpenCode project config is generated from that manifest. Building another stack from this one: see CONTRIBUTING.md.
+- `bash scripts/ecosystem-watch.sh` — one read-only report: every component vs its official upstream (OpenCode tap, brew, Craft releases, npm, pypi, julialang) plus expiry dates (Wolfram license, proxy)
+- `bash scripts/update-all.sh` — applies everything stale
+- `bash scripts/check-all.sh` — health check; every row must be ✅
 
-## Known limitations
-
-- `setup.sh` reads component lists from `stack.json` but keeps an imperative step order — a derived stack wires its own install steps in.
-- The manifest is parsed with grep, not a JSON library, so its canonical formatting is load-bearing; `check-docs.sh` catches a broken format.
-- No CI: the checks run when the agent runs them, not automatically on push.
+Components (MCP servers, brew/npm lists, craft apps) live in `stack.json`; a derived stack (design, data science, …) is built by editing that manifest — see CONTRIBUTING.md.
