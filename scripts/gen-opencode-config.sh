@@ -84,89 +84,30 @@ TLDRAW_ENTRY="${TLDRAW_ENTRY:-$STACK_DIR/tldraw-mcp/dist/index.js}"
 
 cat > "$TARGET/.opencode/opencode.json" << 'CONF'
 {
-  "__SCHEMA__": "https://opencode.ai/config.json",
-  "skills": ["__STACK__/skills-store"],
-  "mcp": {
-    "servers": {
-    "Wolfram": {
-      "type": "local",
-      "command": [
-        "__WOLFRAM_BIN__",
-        "-run",
-        "PacletSymbol[\"Wolfram/AgentTools\",\"Wolfram`AgentTools`StartMCPServer\"][]",
-        "-noinit",
-        "-noprompt"
-      ],
-      "enabled": true,
-      "environment": {
-        "MCP_SERVER_NAME": "WolframLanguage",
-        "WOLFRAM_BASE": "__WOLFRAM_BASE__",
-        "WOLFRAM_LOCALBASE": "{env:HOME}/Library/Wolfram/Objects",
-        "WOLFRAM_USERBASE": "{env:HOME}/Library/WolframEngine"
-      },
-      "timeout": 240000
-    },
-    "julia": {
-      "type": "local",
-      "command": ["__STACK__/julia-mcp-env/bin/python", "__JULIA_SERVER__"],
-      "enabled": true,
-      "timeout": 60000
-    },
-    "manim": {
-      "type": "local",
-      "command": ["__STACK__/manim-env/bin/python", "__MANIM_SERVER__"],
-      "environment": {"PATH": "__STACK__/manim-env/bin:__BREWBIN__:/usr/bin:/bin:/usr/sbin:/sbin"},
-      "enabled": true,
-      "timeout": 120000
-    },
-    "ParaView": {
-      "type": "local",
-      "command": ["bash", "__STACK__/scripts/paraview-run.sh"],
-      "enabled": true,
-      "timeout": 60000
-    },
-    "tldraw": {
-      "type": "local",
-      "command": ["node", "__TLDRAW_ENTRY__"],
-      "enabled": true,
-      "timeout": 60000
-    },
-    "wordcraft": {
-      "type": "local",
-      "command": ["__STACK__/craft-cli/wordcraft-cli", "mcp"],
-      "enabled": true,
-      "timeout": 120000
-    },
-    "gridcraft": {
-      "type": "local",
-      "command": ["__STACK__/craft-cli/gridcraft-cli", "mcp"],
-      "enabled": true,
-      "timeout": 120000
-    },
-    "deckcraft": {
-      "type": "local",
-      "command": ["__STACK__/craft-cli/deckcraft-cli", "mcp"],
-      "enabled": true,
-      "timeout": 120000
-    },
-    "pdfcraft": {
-      "type": "local",
-      "command": ["__STACK__/craft-cli/pdfcraft-cli", "mcp"],
-      "enabled": true,
-      "timeout": 120000
-    },
-    "figcraft": {
-      "type": "local",
-      "command": ["__STACK__/craft-cli/figcraft-cli", "mcp",
-                  "--automation-read-root", "__HOME__",
-                  "--automation-write-root", "__HOME__"],
-      "enabled": true,
-      "timeout": 120000
-    }
-    }
-  }
+  "$schema": "https://opencode.ai/config.json",
+  "skills": []
 }
 CONF
+
+# MCP servers come from stack.json (the manifest is the single source of
+# truth); python only assembles JSON — placeholders are substituted by sed below
+STACK_JSON="$STACK_DIR/stack.json" python3 - "$TARGET/.opencode/opencode.json" << 'PYEOF'
+import json, os, sys
+target = sys.argv[1]
+stack_dir = os.environ["STACK_JSON"].rsplit("/stack.json", 1)[0]
+manifest = json.load(open(os.environ["STACK_JSON"]))
+config = json.load(open(target))
+servers = {}
+for m in manifest["mcp"]:
+    entry = {"type": "local", "command": m["command"], "enabled": True, "timeout": m["timeout"]}
+    if "environment" in m:
+        entry["environment"] = m["environment"]
+    servers[m["name"]] = entry
+config["skills"] = [stack_dir + "/" + manifest["skills"].get("dir", "skills-store")]
+config["mcp"] = {"servers": servers}
+json.dump(config, open(target, "w"), indent=2, ensure_ascii=False)
+open(target, "a").write("\n")
+PYEOF
 
 # Substitute the computed paths (quoted heredoc keeps {env:HOME} intact)
 BREWBIN="$(dirname "$(command -v brew 2>/dev/null)" 2>/dev/null)"

@@ -52,3 +52,11 @@ Removes everything the stack installed or changed:
 **Never touched:** OpenCode itself, the stack git repo, Wolfram license data, and anything the user had before installation.
 
 Run with `--dry` first to audit every action without executing anything.
+
+## Maintenance (the agent does it)
+
+- `bash scripts/ecosystem-watch.sh` — one read-only report: every component vs its official upstream (OpenCode tap, brew, Craft releases, npm, pypi, julialang) plus expiry dates (Wolfram license, proxy).
+- `bash scripts/update-all.sh` — applies everything stale; `bash scripts/check-all.sh` — health check.
+
+Components (MCP servers, brew/npm lists, craft apps) are declared in `stack.json`; the OpenCode project config is generated from that manifest. Building another stack from this one: see CONTRIBUTING.md.
+

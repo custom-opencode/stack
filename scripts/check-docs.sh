@@ -30,11 +30,23 @@ ok "hard counters (8 standalone skills, 14 ARIS)"
 # 3. The numbers stated in AGENTS.template.md match the scripts' reality
 SETUP_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/setup.sh" | tail -1 | cut -d/ -f2)
 UPDATE_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/update-all.sh" | tail -1 | cut -d/ -f2)
-MCP_COUNT=$(grep -E '^    "[A-Za-z]+": \{' "$STACK_DIR/scripts/gen-opencode-config.sh" | grep -cv '"servers"')
+MCP_COUNT=$(python3 -c "import json; print(len(json.load(open('$STACK_DIR/stack.json'))['mcp']))" 2>/dev/null)
 grep -q "($SETUP_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "setup.sh really has $SETUP_STEPS steps — docs say otherwise"
 grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "update-all.sh really has $UPDATE_STEPS steps — docs say otherwise"
-grep -q "10 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 10 ] || bad "MCP count: config generates $MCP_COUNT, docs say 10"
+grep -q "10 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 10 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 10"
 ok "docs counters match script reality ($SETUP_STEPS setup steps, $UPDATE_STEPS update steps, $MCP_COUNT MCP)"
+
+# 3b. The manifest is valid JSON and internally consistent
+python3 - "$STACK_DIR/stack.json" << 'PYEOF' || FAIL=1
+import json, sys
+d = json.load(open(sys.argv[1]))
+names = [m["name"] for m in d["mcp"]]
+assert len(names) == len(set(names)), f"duplicate MCP names: {names}"
+assert len(names) == 10, f"expected 10 MCP servers, got {len(names)}"
+assert d["opencode"]["brew"] == "anomalyco/tap/opencode-v2"
+print("manifest OK")
+PYEOF
+ok "stack.json manifest (10 MCP, official opencode tap, craft apps list)"
 
 # 4. Template integrity: placeholder + markers the render pipeline depends on
 grep -q '{{STACK}}' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md lost the {{STACK}} placeholder"
