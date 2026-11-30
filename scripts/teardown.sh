@@ -160,7 +160,9 @@ done
 
 # ── 8. VS Code extensions (the stack ones, list from stack.json) ──
 if command -v code &>/dev/null; then
-    for ext in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"'); do
+    for ext in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(python3 -c "
+import json
+print(' '.join(e['name'] for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']))"); do
         if code --list-extensions 2>/dev/null | grep -q "^$ext$"; then
             if [ "$DRY" = "1" ]; then echo "[dry] would remove VS Code ext: $ext"
             elif confirm "Uninstall VS Code extension: $ext?"; then

@@ -175,6 +175,35 @@ NPM_GLOBALS=$(echo "$NPM_GLOBALS" | tr ' ' '\n' | grep . | sed 's/$/@latest/' | 
 npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
 echo "  firecrawl-cli: $(firecrawl --version 2>/dev/null || echo 'not installed')"
 echo "  tldraw CLI: $(tldraw --version 2>/dev/null || echo 'not installed')"
+echo "  bpmnkit CLI: $(bpmnkit --version 2>/dev/null || echo 'not installed')"
+
+# VSIX extensions (not on a marketplace): compare with the pinned tag in
+# stack.json, install the new .vsix from GitHub Releases when it moves.
+if command -v code &>/dev/null && python3 -c "import json; assert json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']" 2>/dev/null; then
+    [ -f "$HOME/.stack-secrets.sh" ] && source "$HOME/.stack-secrets.sh" >/dev/null 2>&1 && \
+        export http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy 2>/dev/null
+    python3 -c "
+import json
+for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
+    print(e['tag'] + '|' + e['asset'] + '|' + e['name'] + '|' + e['repo'])" | while IFS='|' read -r tag asset extname repo; do
+        WANT_VER=${tag#vscode-v}
+        if code --list-extensions 2>/dev/null | grep -q "^$extname$"; then
+            CUR_VER=$(ls ~/".vscode/extensions/" 2>/dev/null | grep "^$extname" | head -1 | sed "s/^$extname-//; s/-.*//")
+            if [ "$CUR_VER" = "$WANT_VER" ]; then
+                echo "  $extname: $CUR_VER up to date"
+            else
+                echo "  $extname: $CUR_VER → $WANT_VER available — updating from $tag..."
+                TMPVSIX=$(mktemp -d)/$asset
+                curl -sL --max-time 180 -o "$TMPVSIX" "https://github.com/$repo/releases/download/$tag/$asset" \
+                    && code --install-extension "$TMPVSIX" --force >/dev/null 2>&1 \
+                    && echo "  $extname: ✅ updated" \
+                    || echo "  $extname: ⚠️ update failed"
+            fi
+        else
+            echo "  $extname: not installed (run setup.sh)"
+        fi
+    done
+fi
 
 # Firecrawl: update skills (core + build + workflows) from the fresh CLI.
 # Installed into temporary global directories — consolidate-skills.sh (step 8)

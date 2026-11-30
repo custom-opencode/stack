@@ -100,6 +100,41 @@ else
     FAILED=$((FAILED+1))
 fi
 
+# ── BPMN Kit CLI (npm; the binary reports its own native version, compare the npm package) ──
+BK_CUR=$(python3 -c "import json; print(json.load(open('$(npm root -g)/@bpmnkit/cli/package.json'))['version'])" 2>/dev/null)
+BK_LATEST=$(curl -s --max-time 20 "https://registry.npmjs.org/@bpmnkit/cli/latest" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" 2>/dev/null)
+if [ -n "$BK_CUR" ] && [ -n "$BK_LATEST" ]; then
+    if [ "$BK_CUR" = "$BK_LATEST" ]; then
+        row "✅" "BPMN Kit CLI" "$BK_CUR (npm: current; native binary: $(bpmnkit --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1))"
+    else
+        row "⬆️" "BPMN Kit CLI" "$BK_CUR → $BK_LATEST — npm i -g @bpmnkit/cli"
+        STALE=$((STALE+1))
+    fi
+else
+    row "❓" "BPMN Kit CLI" "installed: ${BK_CUR:-?}, npm: ${BK_LATEST:-?}"
+    FAILED=$((FAILED+1))
+fi
+
+# ── VSIX extensions (vscode marketplace-less, pinned tags in stack.json) ──
+while IFS='|' read -r extname tag repo; do
+    WANT_VER=${tag#vscode-v}
+    CUR_VER=$(ls ~/".vscode/extensions/" 2>/dev/null | grep "^$extname" | head -1 | sed "s/^$extname-//; s/-.*//")
+    if [ -z "$CUR_VER" ]; then
+        row "❓" "VSIX: $extname" "not installed (pin: $WANT_VER)"
+        FAILED=$((FAILED+1))
+    elif [ "$CUR_VER" = "$WANT_VER" ]; then
+        row "✅" "VSIX: $extname" "$CUR_VER (pin: current)"
+    else
+        row "⬆️" "VSIX: $extname" "$CUR_VER → $WANT_VER — update the tag in stack.json, then update-all.sh"
+        STALE=$((STALE+1))
+    fi
+done <<EOF
+$(python3 -c "
+import json
+for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
+    print(e['name'] + '|' + e['tag'] + '|' + e['repo'])")
+EOF
+
 # ── Manim / ManimGL (pypi)
 source "$STACK_DIR/manim-env/bin/activate" 2>/dev/null
 MN_CUR=$(pip show manim 2>/dev/null | grep '^Version' | awk '{print $2}')

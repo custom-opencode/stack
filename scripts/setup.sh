@@ -316,6 +316,30 @@ if command -v code &>/dev/null; then
             && echo "  $ext: ✅" \
             || echo "  $ext: ⚠️ failed to install (check the VS Code CLI)"
     done
+    # VSIX extensions: not on a marketplace — downloaded from GitHub Releases
+    # (list from stack.json: name, repo, tag, asset). Idempotent.
+    if python3 -c "import json; assert json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']" 2>/dev/null; then
+        # proxy: release assets come from github.com
+        [ -f "$HOME/.stack-secrets.sh" ] && source "$HOME/.stack-secrets.sh" >/dev/null 2>&1 && \
+            export http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy 2>/dev/null
+        python3 -c "
+import json
+for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
+    print(e['tag'] + '|' + e['asset'] + '|' + e['name'] + '|' + e['repo'])" | while IFS='|' read -r tag asset extname repo; do
+            if code --list-extensions 2>/dev/null | grep -q "^$extname$"; then
+                echo "  $extname: ✅ already installed"
+            else
+                TMPVSIX=$(mktemp -d)/$asset
+                if curl -sL --max-time 180 -o "$TMPVSIX" \
+                    "https://github.com/$repo/releases/download/$tag/$asset" \
+                    && code --install-extension "$TMPVSIX" >/dev/null 2>&1; then
+                    echo "  $extname: ✅ installed from $tag"
+                else
+                    echo "  $extname: ⚠️ failed to download/install $asset from $repo ($tag)"
+                fi
+            fi
+        done
+    fi
 else
     echo "  VS Code CLI (code) not found — skipping (install VS Code and re-run)"
 fi
