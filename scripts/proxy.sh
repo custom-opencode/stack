@@ -59,8 +59,27 @@ STACK_PROXY_HTTP="http://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_HTTP_PORT"
 STACK_PROXY_SOCKS="socks5://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_SOCKS_PORT"
 STACK_PROXY_EXPIRES="$PROXY_EXPIRES"
 
+_stack_proxy_export_env() {
+    export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES
+    if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then
+        export http_proxy="$STACK_PROXY_HTTP" HTTP_PROXY="$STACK_PROXY_HTTP"
+        export https_proxy="$STACK_PROXY_HTTP" HTTPS_PROXY="$STACK_PROXY_HTTP"
+        export all_proxy="$STACK_PROXY_SOCKS"
+        export no_proxy="localhost,127.0.0.1,::1,*.local"
+        export NO_PROXY="$no_proxy"
+    else
+        unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy 2>/dev/null
+        export no_proxy="localhost,127.0.0.1,::1,*.local"
+        export NO_PROXY="$no_proxy"
+    fi
+}
+
 _stack_proxy_expiry() {
     local epoch now diff fmt
+    if [ -z "$STACK_PROXY_EXPIRES" ]; then
+        echo "– Proxy: not configured (optional, the stack works direct)"
+        return 0
+    fi
     epoch=""
     # Accept the canonical format first, then common human variants:
     for fmt in "%Y-%m-%d %H:%M %z" "%Y-%m-%d %H:%M" "%Y-%m-%d" "%d.%m.%Y %H:%M" "%d.%m.%Y"; do
@@ -135,6 +154,7 @@ fi
 # ═══ Source mode (from .zshrc) ═══
 # The proxy is OPTIONAL: if personal values are not set (no
 # ~/.stack-secrets.sh or empty fields) — traffic goes direct, the stack works.
+
 _stack_proxy_export_env() {
     export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES
     if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then

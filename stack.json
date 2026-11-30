@@ -1,0 +1,68 @@
+{
+  "$comment": "Declarative manifest of the stack. gen-opencode-config.sh builds the MCP config from 'mcp'; ecosystem-watch.sh and check-docs.sh read the component lists. Placeholders (__STACK__, __HOME__, __BREWBIN__, __WOLFRAM_BIN__, __WOLFRAM_BASE__, __JULIA_SERVER__, __MANIM_SERVER__, __TLDRAW_ENTRY__) are substituted at generation time.",
+  "opencode": {
+    "brew": "anomalyco/tap/opencode-v2",
+    "upstream": "https://github.com/anomalyco/opencode"
+  },
+  "brew": {
+    "formulae": ["python@3.12", "node", "gh", "ffmpeg", "juliaup"],
+    "casks": ["wolfram-engine", "paraview", "mactex", "tldraw", "visual-studio-code"]
+  },
+  "npm": {
+    "global": ["firecrawl-cli"],
+    "tldraw_cli": "@kitschpatrol/tldraw-cli"
+  },
+  "mcp": [
+    {
+      "name": "Wolfram",
+      "command": ["__WOLFRAM_BIN__", "-run", "PacletSymbol[\"Wolfram/AgentTools\",\"Wolfram`AgentTools`StartMCPServer\"][]", "-noinit", "-noprompt"],
+      "environment": {
+        "MCP_SERVER_NAME": "WolframLanguage",
+        "WOLFRAM_BASE": "__WOLFRAM_BASE__",
+        "WOLFRAM_LOCALBASE": "{env:HOME}/Library/Wolfram/Objects",
+        "WOLFRAM_USERBASE": "{env:HOME}/Library/WolframEngine"
+      },
+      "timeout": 240000
+    },
+    {
+      "name": "julia",
+      "command": ["__STACK__/julia-mcp-env/bin/python", "__JULIA_SERVER__"],
+      "timeout": 60000
+    },
+    {
+      "name": "manim",
+      "command": ["__STACK__/manim-env/bin/python", "__MANIM_SERVER__"],
+      "environment": { "PATH": "__STACK__/manim-env/bin:__BREWBIN__:/usr/bin:/bin:/usr/sbin:/sbin" },
+      "timeout": 120000
+    },
+    {
+      "name": "ParaView",
+      "command": ["bash", "__STACK__/scripts/paraview-run.sh"],
+      "timeout": 60000
+    },
+    {
+      "name": "tldraw",
+      "command": ["node", "__TLDRAW_ENTRY__"],
+      "timeout": 60000
+    },
+    { "name": "wordcraft",  "command": ["__STACK__/craft-cli/wordcraft-cli", "mcp"], "timeout": 120000 },
+    { "name": "gridcraft",  "command": ["__STACK__/craft-cli/gridcraft-cli", "mcp"], "timeout": 120000 },
+    { "name": "deckcraft",  "command": ["__STACK__/craft-cli/deckcraft-cli", "mcp"], "timeout": 120000 },
+    { "name": "pdfcraft",   "command": ["__STACK__/craft-cli/pdfcraft-cli", "mcp"], "timeout": 120000 },
+    {
+      "name": "figcraft",
+      "command": ["__STACK__/craft-cli/figcraft-cli", "mcp",
+                  "--automation-read-root", "__HOME__",
+                  "--automation-write-root", "__HOME__"],
+      "timeout": 120000
+    }
+  ],
+  "craft_apps": ["wordcraft", "gridcraft", "deckcraft", "pdfcraft", "figcraft"],
+  "skills": {
+    "dir": "skills-store",
+    "aris": { "list": "aris-skills.txt", "count": 14 },
+    "standalone_dir": "skills",
+    "firecrawl": "installed by firecrawl-cli init"
+  },
+  "vscode_extensions": ["ms-toolsai.jupyter", "ms-python.python", "julialang.language-julia", "james-yu.latex-workshop", "wolframresearch.wolfram", "ms-toolsai.vscode-jupyter-slideshow"]
+}

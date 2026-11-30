@@ -1,0 +1,150 @@
+#!/bin/bash
+# Ecosystem watch: one report for the agent — freshness and expiry of every
+# stack component against its official upstream.
+# Usage: bash ecosystem-watch.sh   (read-only; never installs anything)
+set -uo pipefail
+
+STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MANIFEST="$STACK_DIR/stack.json"
+
+if [ ! -f "$MANIFEST" ]; then
+    echo "ERROR: $MANIFEST not found"; exit 1
+fi
+
+gh_latest() {
+    curl -s --max-time 20 "https://api.github.com/repos/$1/releases/latest" \
+        | grep -o '"tag_name": "[^"]*"' | cut -d'"' -f4 | sed 's/^v//'
+}
+
+npm_latest() {
+    curl -s --max-time 20 "https://registry.npmjs.org/$1/latest" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" 2>/dev/null
+}
+
+semver_lt() { # a < b ?
+    [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" != "$2" ] && [ "$1" != "$2" ]
+}
+
+echo "=== Ecosystem watch ==="
+date "+Checked: %Y-%m-%d %H:%M %Z"
+echo ""
+
+STALE=0; FAILED=0
+
+row() { # status, component, message
+    echo "$1 $2: $3"
+}
+
+# ── OpenCode (official brew tap = anomalyco/tap/opencode-v2)
+OC_INSTALLED=$(opencode --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+OC_LATEST=$(brew info --json=v2 anomalyco/tap/opencode-v2 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['formulae'][0]['versions']['stable'])" 2>/dev/null)
+if [ -n "$OC_INSTALLED" ] && [ -n "$OC_LATEST" ]; then
+    if [ "$OC_INSTALLED" = "$OC_LATEST" ]; then
+        row "✅" "OpenCode" "$OC_INSTALLED (official tap: current)"
+    else
+        row "⬆️" "OpenCode" "$OC_INSTALLED → $OC_LATEST — brew upgrade anomalyco/tap/opencode-v2"
+        STALE=$((STALE+1))
+    fi
+else
+    row "❓" "OpenCode" "installed: ${OC_INSTALLED:-?}, tap: ${OC_LATEST:-?}"
+    FAILED=$((FAILED+1))
+fi
+
+# ── brew formulae + casks from the manifest
+BREW_OUTDATED=$(brew outdated --verbose 2>/dev/null | grep -E "$(python3 -c "import json; d=json.load(open('$MANIFEST')); print('|'.join(d['brew']['formulae']+d['brew']['casks']))")" || true)
+python3 -c "import json; d=json.load(open('$MANIFEST')); print('\n'.join(d['brew']['formulae']+d['brew']['casks']))" | while read -r pkg; do
+    if echo "$BREW_OUTDATED" | grep -q "$pkg"; then
+        echo "⬆️ brew: $pkg — $(echo "$BREW_OUTDATED" | grep "$pkg" | awk '{print $NF}')"
+    else
+        echo "✅ brew: $pkg (current)"
+    fi
+done | sed 's/^/   /'
+
+# ── Craft Apps (official releases: github.com/storytold/<app>)
+CRAFT_LIST=$(python3 -c "import json; print(' '.join(json.load(open('$MANIFEST'))['craft_apps']))")
+for app in $CRAFT_LIST; do
+    CLI="$STACK_DIR/craft-cli/$app-cli"
+    APP=$(python3 -c "print('$app'.capitalize())")
+    LATEST=$(gh_latest "storytold/$app")
+    if [ -x "$CLI" ]; then
+        CUR=$("$CLI" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+        if [ -n "$LATEST" ] && [ "$CUR" != "$LATEST" ]; then
+            echo "   ⬆️ $APP CLI: $CUR → $LATEST"
+            STALE=$((STALE+1))
+        else
+            echo "   ✅ $APP CLI: ${CUR:-?}"
+        fi
+    else
+        echo "   ❓ $APP CLI not installed"; FAILED=$((FAILED+1))
+    fi
+done
+
+# ── Firecrawl CLI (npm, official package)
+FC_CUR=$(firecrawl --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+FC_LATEST=$(npm_latest firecrawl-cli)
+if [ -n "$FC_CUR" ] && [ -n "$FC_LATEST" ]; then
+    if [ "$FC_CUR" = "$FC_LATEST" ]; then
+        row "✅" "Firecrawl CLI" "$FC_CUR (npm: current)"
+    else
+        row "⬆️" "Firecrawl CLI" "$FC_CUR → $FC_LATEST — npm i -g firecrawl-cli"
+        STALE=$((STALE+1))
+    fi
+else
+    row "❓" "Firecrawl CLI" "installed: ${FC_CUR:-?}, npm: ${FC_LATEST:-?}"
+    FAILED=$((FAILED+1))
+fi
+
+# ── Manim / ManimGL (pypi)
+source "$STACK_DIR/manim-env/bin/activate" 2>/dev/null
+MN_CUR=$(pip show manim 2>/dev/null | grep '^Version' | awk '{print $2}')
+MN_LATEST=$(curl -s --max-time 20 https://pypi.org/pypi/manim/json | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])" 2>/dev/null)
+if [ -n "$MN_CUR" ] && [ -n "$MN_LATEST" ]; then
+    if [ "$MN_CUR" = "$MN_LATEST" ]; then
+        row "✅" "Manim" "$MN_CUR (pypi: current)"
+    else
+        row "⬆️" "Manim" "$MN_CUR → $MN_LATEST"
+        STALE=$((STALE+1))
+    fi
+else
+    row "❓" "Manim" "installed: ${MN_CUR:-?}"
+fi
+deactivate 2>/dev/null || true
+
+# ── Julia
+JL_CUR=$(julia --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+JL_LATEST=$(curl -s --max-time 20 https://julialang-s3.julialang.org/bin/versions.json | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+vs=[v for v in d if not any(t in v for t in ('rc','alpha','beta','nightly'))]
+print(sorted(vs, key=lambda s:[int(x) for x in s.split('.')])[-1])" 2>/dev/null)
+if [ -n "$JL_CUR" ] && [ -n "$JL_LATEST" ]; then
+    if semver_lt "$JL_CUR" "$JL_LATEST"; then
+        row "⬆️" "Julia" "$JL_CUR → $JL_LATEST — juliaup update"
+        STALE=$((STALE+1))
+    else
+        row "✅" "Julia" "$JL_CUR (julialang.org: current)"
+    fi
+else
+    row "❓" "Julia" "installed: ${JL_CUR:-?}"
+fi
+
+# ── Skills store vs sources
+STANDALONE=$(ls "$STACK_DIR/skills" 2>/dev/null | grep -v shared-references | wc -l | tr -d ' ')
+ARIS=$(grep -v '^#' "$STACK_DIR/aris-skills.txt" 2>/dev/null | grep -c .)
+row "ℹ️" "Skills" "standalone: $STANDALONE in skills/, ARIS: ${ARIS:-?} in aris-skills.txt (counts are enforced by check-docs.sh)"
+
+# ── Expiry dates
+if command -v wolframscript &>/dev/null; then
+    WL_DATE=$(wolframscript -code 'Print[$LicenseExpirationDate]' 2>/dev/null | head -1)
+    row "ℹ️" "Wolfram license" "expires: $WL_DATE (renew at https://www.wolfram.com/engine/)"
+fi
+if [ -f ~/.stack-secrets.sh ]; then
+    source ~/.stack-secrets.sh 2>/dev/null
+    if [ -n "${PROXY_EXPIRES:-}" ]; then
+        row "ℹ️" "Proxy" "expires: $PROXY_EXPIRES (renew before it lapses)"
+    fi
+fi
+
+echo ""
+echo "=== Result: $STALE stale, $FAILED failed checks ==="
+[ "$STALE" -gt 0 ] && echo "Run: bash $STACK_DIR/scripts/update-all.sh"
+exit 0

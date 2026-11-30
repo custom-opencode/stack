@@ -41,6 +41,9 @@ if [ ! -f "$STACK_DIR/.brew-pre-manifest.txt" ]; then
 fi
 if ! command -v brew &>/dev/null; then
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    # A fresh install is not on PATH yet (Apple Silicon: /opt/homebrew/bin)
+    if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)";
+    elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
 fi
 
 echo ">>> Homebrew packages..."

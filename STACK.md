@@ -110,8 +110,9 @@ After `setup.sh` the stack needs **personal** data — deliberately never in the
 ## Common commands
 
 ```bash
-cd $STACK && bash update-all.sh   # update everything (15 steps, see below)
-cd $STACK && bash check-all.sh    # health check — everything must be ✅
+cd $STACK && bash ecosystem-watch.sh # freshness/expiry report vs official upstreams (read-only)
+cd $STACK && bash update-all.sh      # update everything (15 steps, see below)
+cd $STACK && bash check-all.sh       # health check — everything must be ✅
 ```
 
 `update-all.sh` covers: Homebrew packages + cleanup · Apple CLT/system updates (sudo) · external MCP repos · tldraw-mcp build · Python venvs (manim/jupyter/paraview/julia) · npm global CLIs + Chrome for tldraw · VS Code extensions · skills (ARIS + standalone) · Julia packages · Wolfram paclets · Craft Apps versions + headless CLIs · projects sync · expiry report (proxy, Wolfram).
@@ -123,4 +124,5 @@ cd $STACK && bash check-all.sh    # health check — everything must be ✅
 3. **Secrets**: never in the repo — templates only; personal data in `~/.stack-secrets.sh` / `.zshrc` (chmod 600)
 4. **Path-agnostic**: scripts self-locate their root; no hardcoded `$HOME/stack` in code; project configs get absolute paths; `AGENTS.template.md` (with `{{STACK}}`) is the source, `AGENTS.md` is a committed bootstrap replaced by a generated local render
 5. **Consistent docs**: CLI/MCP/skills/step counters match across README, AGENTS.template.md, STACK.md
+6. **Manifest**: components are declared in `stack.json` (MCP servers — the OpenCode config is generated from it; brew/npm lists; craft apps). To add/remove a component, change the manifest and the relevant script together; `check-docs.sh` validates the manifest
 6. **One PR = one logical change**

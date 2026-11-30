@@ -29,6 +29,16 @@ These are what we check for any change — you can do it yourself or let us hand
 5. **Consistent docs** — counters (CLI/MCP/skills/steps) and commands match across README, `AGENTS.template.md`, STACK.md. Don't verify by hand: `bash scripts/check-docs.sh` does it (also wired into `check-all.sh` and CI)
 6. **Project-scoped** — no changes that make the stack global
 
+## Building another stack (design, data science, …)
+
+A stack is not this repository's code — it is a declaration of components plus
+the same lifecycle scripts. To derive a new stack:
+
+1. Fork/copy this repo; edit `stack.json` — MCP servers (the OpenCode config is generated from this list), brew formulae/casks, npm CLIs, craft apps, skills groups.
+2. Edit `AGENTS.template.md` (agent-facing instructions: first start, tools) and `STACK.md` (user manual) for your component set; keep the counters consistent — `bash scripts/check-docs.sh` enforces them.
+3. `setup.sh` / `update-all.sh` / `check-all.sh` / `teardown.sh` / `ecosystem-watch.sh` are component-agnostic where possible: update the component lists in the manifest, wire new install steps into setup.sh, and register everything in teardown.sh so uninstall stays complete.
+4. The user experience stays the same: clone → `opencode` → "Set up the stack" — the agent leads.
+
 ## Code of Conduct
 
 Not set up — for a personal repository it isn't required. If the project grows, GitHub enables the standard one in a single click.

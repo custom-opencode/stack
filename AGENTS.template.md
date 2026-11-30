@@ -44,6 +44,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | File / folder | Purpose |
 |:---:|:---:|
 | `AGENTS.template.md` | Agent instructions source (a path placeholder is substituted on render); `AGENTS.md` is a committed bootstrap for fresh clones, overwritten by a local render — edit the template only |
+| `stack.json` | Declarative manifest: MCP servers (the config is generated from it), brew/npm lists, craft apps, skills counts — the place to add or remove a component |
 | `README.md` | Human documentation |
 | `STACK.md` | Full tool reference (keybinds, examples) |
 | `scripts/` | All stack scripts (setup, update, check, teardown, projects, proxy, …) |
@@ -64,6 +65,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `update-all.sh` | Full update (15 steps) + expiry tracking |
 | `check-all.sh` | Health check (✅/❌ per component, incl. MCP modules) |
 | `check-docs.sh` | Doc-consistency check (counters, cross-references, assets) — run instead of hand-verifying docs |
+| `ecosystem-watch.sh` | Freshness/expiry report vs official upstreams (OpenCode tap, brew, Craft releases, npm, pypi, julialang, Wolfram license, proxy) — read-only |
 | `gh.sh` | gh CLI wrapper: proxy env + retries (use for PRs, releases; merge may still need the GitHub API via curl) |
 | `teardown.sh` | Uninstall everything the stack installed; keeps OpenCode itself |
 | `new-project.sh` | Attach the stack to any folder (AGENTS.md + `.opencode/opencode.json`) |
