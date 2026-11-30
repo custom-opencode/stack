@@ -47,13 +47,24 @@ if ! command -v brew &>/dev/null; then
 fi
 
 echo ">>> Homebrew packages..."
-brew install python@3.12 node gh ffmpeg juliaup
+# Package lists come from stack.json (the manifest is the single source of
+# truth; it is written in canonical single-line JSON — checked by check-docs.sh)
+_manifest_field() { # $1 = key; prints the array's string values, one per line
+    tr -d '\n' < "$STACK_DIR/stack.json" \
+        | grep -o "\"$1\": \[[^]]*\]" \
+        | grep -o '"[^"]*"' | sed '1d' | tr -d '"'
+}
+BREW_FORMULAE=$(_manifest_field formulae | tr '\n' ' ')
+brew install $BREW_FORMULAE
 
 # GUI applications and large packages — official brew casks (auto-updated by cask).
 # Guard: if an app was already installed manually (not via cask) — skip the cask,
 # to avoid two copies (e.g. ParaView-6.2.0-RC1.app + ParaView.app).
-echo ">>> Brew casks (GUI): wolfram-engine, paraview, mactex, tldraw..."
-for pair in "wolfram-engine Wolfram" "paraview ParaView-" "mactex TeX" "tldraw tldraw"; do
+echo ">>> Brew casks (GUI): $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"casks": \[[^]]*\]' | grep -o '"name": "[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')..."
+CASKS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '{ "name": "[^"]*", "app_glob": "[^"]*" }' \
+    | sed 's/{ "name": "//; s/", "app_glob": "/ /; s/" }//')
+for pair in $'\n'$CASKS; do
+    [ -z "$pair" ] && continue
     set -- $pair; cask=$1; appdir=$2
     if brew list --cask "$cask" &>/dev/null; then
         echo "  $cask: already installed (cask)"
@@ -77,13 +88,15 @@ else
     echo "  vscode: already installed"
 fi
 
-# OpenCode — official tap (update-all.sh updates the same package)
+# OpenCode — official tap from the manifest (update-all.sh updates the same package)
+OC_TAP=$(tr -d '\n\t ' < "$STACK_DIR/stack.json" | grep -o '"opencode":{"brew":"[^"]*"' | sed 's/.*"brew":"//; s/"//')
+OC_TAP_NAME="${OC_TAP%%/*}"; OC_PKG="${OC_TAP#*/}"
 if ! command -v opencode &>/dev/null; then
-    brew tap anomalyco/tap >/dev/null 2>&1
-    if brew install anomalyco/tap/opencode-v2 >/dev/null 2>&1; then
+    brew tap "$OC_TAP_NAME" >/dev/null 2>&1
+    if brew install "$OC_TAP/$OC_PKG" >/dev/null 2>&1; then
         echo "  opencode: ✅"
     else
-        echo "  opencode: ⚠️ install manually (https://opencode.ai)"
+        echo "  opencode: ⚠️ install manually: brew install $OC_TAP (or https://opencode.ai)"
     fi
 else
     echo "  opencode: already installed"
@@ -233,7 +246,7 @@ firecrawl setup build >/dev/null 2>&1 || true
 firecrawl setup workflows >/dev/null 2>&1 || true
 
 echo "  tldraw CLI..."
-npm install -g --allow-scripts=puppeteer @kitschpatrol/tldraw-cli
+npm install -g --allow-scripts=puppeteer "@kitschpatrol/tldraw-cli@latest"
 
 # ═══════════════════════════════════════
 # 6. BROWSER FOR RENDERS
@@ -256,10 +269,10 @@ fi
 
 echo ">>> 7/12 Craft Apps CLI (headless, for the wordcraft/gridcraft/deckcraft/pdfcraft/figcraft MCP servers)..."
 mkdir -p "$STACK_DIR/craft-cli"
-CRAFT_REPOS="wordcraft gridcraft deckcraft pdfcraft figcraft"
+CRAFT_REPOS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
 # Fallback in case the GitHub API is unavailable (update-all.sh will
 # upgrade to the current versions itself later).
-CRAFT_FALLBACK="wordcraft=0.19.1 gridcraft=0.20.0 deckcraft=0.20.0 pdfcraft=0.23.0 figcraft=0.19.0"
+CRAFT_FALLBACK=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_cli_fallback": {[^}]*}' | grep -o '"[a-z]*": "[^"]*"' | sed 's/"//g; s/: /=/' | tr '\n' ' ')
 for name in $CRAFT_REPOS; do
     ver=$(curl -s --max-time 20 "https://api.github.com/repos/storytold/$name/releases/latest" \
         | grep -o '"tag_name": "[^"]*"' | cut -d'"' -f4 | sed 's/^v//')
@@ -297,13 +310,8 @@ echo ">>> 8/12 VS Code extensions..."
 if command -v code &>/dev/null; then
     # Stack extensions: file viewing (.tldr, .ipynb, .tex, .wl, .jl, .py)
     # and language support. code --install-extension is idempotent.
-    for ext in \
-        tldraw-org.tldraw-vscode \
-        ms-python.python \
-        ms-toolsai.jupyter \
-        julialang.language-julia \
-        wolframresearch.wolfram \
-        james-yu.latex-workshop; do
+    VSCODE_EXTS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
+    for ext in $VSCODE_EXTS; do
         code --install-extension "$ext" --force >/dev/null 2>&1 \
             && echo "  $ext: ✅" \
             || echo "  $ext: ⚠️ failed to install (check the VS Code CLI)"
