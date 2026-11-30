@@ -138,8 +138,8 @@ else
         rmfile "$STACK_DIR/AGENTS.md"   # non-git copy — nothing to restore
     fi
 fi
-# ── 7. npm global CLIs ─────────────────────────────────────────
-for pkg in "@kitschpatrol/tldraw-cli" "firecrawl-cli"; do
+# ── 7. npm global CLIs (list from stack.json) ──────────────────
+for pkg in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"tldraw_cli": "[^"]*"' | cut -d'"' -f4); do
     if npm ls -g "$pkg" >/dev/null 2>&1; then
         if [ "$DRY" = "1" ]; then echo "[dry] would npm uninstall -g $pkg"
         elif confirm "npm uninstall -g $pkg (installed by the stack)?"; then
@@ -158,10 +158,9 @@ for app in WordCraft GridCraft DeckCraft PdfCraft FigCraft; do
     fi
 done
 
-# ── 8. VS Code extensions (only the 6 stack ones) ──────────────
+# ── 8. VS Code extensions (the stack ones, list from stack.json) ──
 if command -v code &>/dev/null; then
-    for ext in tldraw-org.tldraw-vscode ms-python.python ms-toolsai.jupyter \
-               julialang.language-julia wolframresearch.wolfram james-yu.latex-workshop; do
+    for ext in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"'); do
         if code --list-extensions 2>/dev/null | grep -q "^$ext$"; then
             if [ "$DRY" = "1" ]; then echo "[dry] would remove VS Code ext: $ext"
             elif confirm "Uninstall VS Code extension: $ext?"; then
@@ -185,8 +184,8 @@ if [ "$DEEP" = "1" ]; then
         echo "⚠️ No pre-install manifest — cannot tell what the stack added."
         echo "   Skipping brew uninstall (use 'brew list' manually if needed)."
     else
-        FORMULAE="python@3.12 node gh ffmpeg juliaup"
-        CASKS="wolfram-engine paraview mactex tldraw visual-studio-code"
+        FORMULAE=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"formulae": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
+        CASKS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"name": "[^"]*", "app_glob"' | cut -d'"' -f4)
         for f in $FORMULAE; do
             if command -v brew &>/dev/null && brew list --formula "$f" &>/dev/null \
                && ! grep -qx "$f" <(printf "%s\n" "$MANIFEST_CONTENT"); then
