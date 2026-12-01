@@ -213,6 +213,9 @@ firecrawl setup skills >/dev/null 2>&1 || true
 firecrawl setup build >/dev/null 2>&1 || true
 firecrawl setup workflows >/dev/null 2>&1 || true
 
+# Playwright browsers — follow the npm CLI version (idempotent, shared cache)
+npx playwright install chromium >/dev/null 2>&1 && echo "  Playwright chromium: ready" || echo "  Playwright chromium: install skipped"
+
 # Chrome for tldraw export — version comes from the pin of the installed tldraw-cli
 CHROME_VER=$(bash "$STACK_DIR/scripts/chrome-version.sh" 2>/dev/null)
 if [ -n "$CHROME_VER" ]; then

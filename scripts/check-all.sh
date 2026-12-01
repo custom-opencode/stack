@@ -4,6 +4,7 @@
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/.juliaup/bin:$PATH"
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
 
 echo "=== Stack check ==="
 echo ""
@@ -111,11 +112,13 @@ if command -v code >/dev/null 2>&1; then
     VS_EXTS=$(code --list-extensions 2>/dev/null)
     MISSING_EXT=""
     for ext in tldraw-org.tldraw-vscode ms-python.python ms-toolsai.jupyter \
-               julialang.language-julia wolframresearch.wolfram james-yu.latex-workshop; do
+               julialang.language-julia wolframresearch.wolfram james-yu.latex-workshop \
+               ms-azuretools.vscode-docker ms-vscode-remote.remote-containers \
+               ms-ossdata.vscode-pgsql ms-playwright.playwright; do
         echo "$VS_EXTS" | grep -qix "$ext" || MISSING_EXT="$MISSING_EXT $ext"
     done
     if [ -z "$MISSING_EXT" ]; then
-        echo "✅ 6/6"
+        echo "✅ 10/10"
     else
         echo "⚠️ missing:$MISSING_EXT"
     fi
@@ -159,6 +162,37 @@ if [ "$BK_OK" -eq "$BK_ALL" ]; then
 else
     echo "❌ $BK_OK/$BK_ALL (CLI/MCP/VS Code ext)"
 fi
+
+# System tools: Docker, Java/Maven (adopted), psql, Playwright
+echo -n "Docker: "
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    echo "✅ $(docker --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) — daemon running"
+elif command -v docker >/dev/null 2>&1; then
+    echo "⚠️ CLI present, daemon not running"
+else
+    echo "❌ not found"
+fi
+echo -n "Java/Maven (adopted): "
+if command -v java >/dev/null 2>&1 && command -v mvn >/dev/null 2>&1; then
+    echo "✅ $(java -version 2>&1 | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1), $(mvn -version 2>/dev/null | head -1 | grep -oE '3\.[0-9]+\.[0-9]+')"
+else
+    echo "❌ missing"
+fi
+echo -n "psql (libpq): "
+if command -v psql >/dev/null 2>&1; then
+    echo "✅ $(psql --version | grep -oE '[0-9]+\.[0-9]+')"
+else
+    echo "❌ not found"
+fi
+echo -n "Playwright: "
+if command -v playwright-mcp >/dev/null 2>&1 && ls ~/Library/Caches/ms-playwright 2>/dev/null | grep -q chromium-; then
+    echo "✅ MCP + chromium browsers"
+else
+    echo "❌ MCP or browsers missing"
+fi
+docker mcp profile show stack >/dev/null 2>&1 \
+    && echo "Docker MCP profile: ✅ 'stack' (playwright, postgres)" \
+    || echo "Docker MCP profile: ⚠️ 'stack' missing (run setup.sh; needs Docker Desktop)"
 
 # Craft Apps (ArtCraft office suite)
 echo -n "Craft Apps: "

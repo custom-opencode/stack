@@ -30,7 +30,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 2. Create `{{STACK}}/first-start.txt` from the template, write in the values the user gave (leave declined fields empty).
 3. Run `bash {{STACK}}/scripts/apply-first-start.sh` — it validates and writes `~/.stack-secrets.sh`.
 4. Verify: `bash {{STACK}}/scripts/proxy.sh test` — must report a live proxy and a working GitHub API.
-5. **Install**: if `scripts/setup.sh` has not run yet (quick check: no `craft-cli/` or no `.opencode/opencode.json` in the stack folder), run `bash {{STACK}}/scripts/setup.sh` — it installs everything (12 steps; brew steps take minutes; macOS may ask for the password in the terminal). If the proxy was configured, export its env for the run: `source {{STACK}}/scripts/proxy.sh; export http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy no_proxy` (a fresh terminal or a restart of OpenCode picks this up automatically from `.zshrc`).
+5. **Install**: if `scripts/setup.sh` has not run yet (quick check: no `craft-cli/` or no `.opencode/opencode.json` in the stack folder), run `bash {{STACK}}/scripts/setup.sh` — it installs everything (13 steps; brew steps take minutes; macOS may ask for the password in the terminal). If the proxy was configured, export its env for the run: `source {{STACK}}/scripts/proxy.sh; export http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy no_proxy` (a fresh terminal or a restart of OpenCode picks this up automatically from `.zshrc`).
 6. **After setup — restart**: tell the user to restart OpenCode (and, if a long-lived terminal was used, to open a new one) so the generated config (MCP + skills) and the proxy env load. The agent may keep working in the current session and re-check MCP availability later.
 7. Craft Apps GUI: `bash {{STACK}}/scripts/craft-install.sh` (DMG installs; if macOS asks for the password, the user enters it in their terminal — you run the script and report).
 8. tldraw Desktop (GUI canvas, https://office.tldraw.com): installed automatically by the brew cask `tldraw` (setup step 1; auto-updates) — check `ls -d /Applications/tldraw*.app` (the app is named «tldraw office.app», NOT tldraw.app). If it is truly missing: `brew install --cask tldraw`. The `tldraw` MCP and the `tldraw-offline` skill work with it; the skill appears after the first app launch, then `consolidate-skills.sh`.
@@ -52,8 +52,8 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `first-start.template.txt` | First-start form template |
 | `projects.txt` | Project registry (personal, gitignored) |
 | `aris-skills.txt` | 14 ARIS skills |
-| `skills/` | 9 standalone skills (source) |
-| `skills-store/` | Runtime store of 61 skills (gitignored, generated) |
+| `skills/` | 11 standalone skills (source) |
+| `skills-store/` | Runtime store of 63 skills (gitignored, generated) |
 | `craft-cli/`, `craft-downloads/` | Craft headless CLIs + DMG cache (gitignored) |
 | `paraview-mcp/ · manim-mcp/ · julia-mcp/ · tldraw-mcp/ · aris-research-repo/ · WolframLanguageForJupyter/` | Cloned external repos (gitignored) |
 
@@ -72,7 +72,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `detach-project.sh` | Detach (works even if the folder is already gone) |
 | `export-personal.sh` | Collect personal files (registry, form, secrets) for backup/migration |
 | `sync-agents.sh` | AGENTS.md + configs → all projects (`--prune` drops dead registry entries; rewrites paths if the stack moved) |
-| `gen-opencode-config.sh` | Generates `.opencode/opencode.json` (11 MCP + skills) with absolute paths |
+| `gen-opencode-config.sh` | Generates `.opencode/opencode.json` (13 MCP + skills) with absolute paths |
 | `sync-aris.sh` | ARIS skills → skills-store (list: aris-skills.txt) |
 | `consolidate-skills.sh` | Assemble skills-store + clean global skill dirs |
 | `craft-install.sh` | Install/update Craft Apps GUI |
@@ -124,6 +124,14 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 - VS Code extension `bpmnkit.bpmnkit` (vsix from GitHub Releases, pinned in `stack.json` → `vsix_extensions`): preview beside source, lint, visual diff, local simulation
 - Deploy to Camunda 8 only on explicit user request (`bpmnkit profile create …` + `--deploy`); everything else is local
 
+### System tools (Docker, PostgreSQL, Playwright)
+- Docker Desktop is **adopted** (vendor-owned, self-updating; the stack watches, never removes it). CLI + `docker compose`; `docker-mcp` MCP server runs `docker mcp gateway run --profile stack` (needs the Docker daemon up; check `docker info` first)
+- Docker MCP profile `stack` (playwright + postgres servers) lives in Docker Desktop, created by setup.sh step 12; entry spec: `docker-mcp/postgres.yaml`
+- PostgreSQL: client `psql`/`pg_dump` from brew libpq (PATH exposed via a managed .zshrc block); servers run **per project** via docker-compose (postgres:16). Postgres.app + pgAdmin 4 = human GUI, adopted
+- Playwright: `@playwright/mcp` npm (Code Mode: `tools.playwright.*` — browser_*), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright` for the human
+- Skills: `docker-workflows`, `postgres-workflows` — state-first cycles, housekeeping, backup/restore rules
+- Adopted tools (java 21, maven, Postgres.app) are tracked by check-all/ecosystem-watch and NEVER removed by teardown.sh
+
 ### Craft Apps (office documents, ArtCraft)
 - WordCraft / GridCraft / DeckCraft / PdfCraft / FigCraft — Word/Excel/PowerPoint/PDF/UI design, in /Applications
 - MCP servers: `wordcraft`, `gridcraft`, `deckcraft`, `pdfcraft`, `figcraft`; headless CLI: `{{STACK}}/craft-cli/<name>-cli` (convert, run, inspect, info, commands)
@@ -148,7 +156,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
   - manim server needs `PATH` with `manim-env/bin` (set in the generated config)
   - ParaView MCP only fully works with `pvserver --multi-clients --server-port=11111` running (see the workflow above) — without it the server starts but tools fail to connect; that is expected, not a bug
 - **Code diagnostics:** run linters/compilers/tests directly — `bash -n` (.sh), `python` (.py), `npm run build` (.ts), `julia` (.jl), `pdflatex` (.tex). Verify edits with a compiler before claiming success
-- Skills: 61 in `{{STACK}}/skills-store` (Firecrawl 37, ARIS 14, standalone 9, tldraw-offline 1 — the last one appears after the first tldraw Desktop launch, then `consolidate-skills.sh`)
+- Skills: 63 in `{{STACK}}/skills-store` (Firecrawl 37, ARIS 14, standalone 11, tldraw-offline 1 — the last one appears after the first tldraw Desktop launch, then `consolidate-skills.sh`)
 - ARIS runs local-only: external Codex/Oracle/manual-review MCPs are NOT available
 - Multi-round verification uses local OpenCode subagents; never call it independent cross-model review
 - For research claims, explicitly separate verified / inferred / unknown; a missing source is not confirmation

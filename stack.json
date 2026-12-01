@@ -5,7 +5,7 @@
     "upstream": "https://github.com/anomalyco/opencode"
   },
   "brew": {
-    "formulae": ["python@3.12", "node", "gh", "ffmpeg", "juliaup", "ripgrep"],
+    "formulae": ["python@3.12", "node", "gh", "ffmpeg", "juliaup", "ripgrep", "libpq", "maven"],
     "casks": [
       { "name": "wolfram-engine", "app_glob": "Wolfram" },
       { "name": "paraview", "app_glob": "ParaView-" },
@@ -13,11 +13,18 @@
       { "name": "tldraw", "app_glob": "tldraw" }
     ],
     "casks_conditional": [
-      { "name": "visual-studio-code", "app_glob": "Visual Studio Code", "when": "the code CLI is missing" }
+      { "name": "visual-studio-code", "app_glob": "Visual Studio Code", "when": "the code CLI is missing" },
+      { "name": "docker-desktop", "app_glob": "Docker", "when": "the docker CLI is missing" }
     ]
   },
+  "adopted": [
+    { "name": "docker-desktop", "detect": "docker --version", "watch": "cask: docker-desktop" },
+    { "name": "openjdk21", "detect": "java -version", "watch": "manual" },
+    { "name": "maven", "detect": "mvn -version", "watch": "brew: maven" },
+    { "name": "postgres-app", "detect": "ls '/Applications/PostgreSQL 18'", "watch": "manual" }
+  ],
   "npm": {
-    "global": ["firecrawl-cli", "@bpmnkit/cli"],
+    "global": ["firecrawl-cli", "@bpmnkit/cli", "@playwright/mcp"],
     "tldraw_cli": "@kitschpatrol/tldraw-cli"
   },
   "mcp": [
@@ -68,6 +75,16 @@
       "name": "bpmnkit",
       "command": ["__NPM_ROOT__/@bpmnkit/cli/node_modules/.bin/bpmn-mcp"],
       "timeout": 120000
+    },
+    {
+      "name": "playwright",
+      "command": ["__NPM_ROOT__/@playwright/mcp/cli.js"],
+      "timeout": 120000
+    },
+    {
+      "name": "docker-mcp",
+      "command": ["docker", "mcp", "gateway", "run", "--profile", "stack"],
+      "timeout": 120000
     }
   ],
   "vsix_extensions": [
@@ -81,5 +98,10 @@
     "standalone_dir": "skills",
     "firecrawl": "installed by firecrawl-cli init"
   },
-  "vscode_extensions": ["ms-toolsai.jupyter", "ms-python.python", "julialang.language-julia", "james-yu.latex-workshop", "wolframresearch.wolfram", "ms-toolsai.vscode-jupyter-slideshow"]
+  "vscode_extensions": ["ms-toolsai.jupyter", "ms-python.python", "julialang.language-julia", "james-yu.latex-workshop", "wolframresearch.wolfram", "ms-toolsai.vscode-jupyter-slideshow", "ms-azuretools.vscode-docker", "ms-vscode-remote.remote-containers", "ms-ossdata.vscode-pgsql", "ms-playwright.playwright"],
+  "docker_mcp": {
+    "profile": "stack",
+    "servers": ["postgres"]
+  },
+  "playwright_browsers": "chromium"
 }

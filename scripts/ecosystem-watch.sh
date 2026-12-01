@@ -4,6 +4,8 @@
 # Usage: bash ecosystem-watch.sh   (read-only; never installs anything)
 set -uo pipefail
 
+export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$STACK_DIR/stack.json"
 
@@ -134,6 +136,51 @@ import json
 for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
     print(e['name'] + '|' + e['tag'] + '|' + e['repo'])")
 EOF
+
+# ── Adopted system tools (not stack-owned; watched, never removed by the stack) ──
+DK_CUR=$(docker --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+if [ -n "$DK_CUR" ]; then
+    if docker info >/dev/null 2>&1; then
+        row "✅" "Docker (adopted)" "$DK_CUR — daemon running"
+    else
+        row "⚠️" "Docker (adopted)" "$DK_CUR — daemon not running (docker-mcp unavailable)"
+        FAILED=$((FAILED+1))
+    fi
+else
+    row "❓" "Docker (adopted)" "not installed"
+fi
+JV=$(java -version 2>&1 | head -1 | grep -oE '"[0-9.]+"' | tr -d '"')
+row "$([ -n "$JV" ] && echo ✅ || echo ❓)" "Java (adopted)" "${JV:-not installed} — needed by union-financial-aid backend"
+MVN_V=$(mvn -version 2>/dev/null | head -1 | grep -oE '3\.[0-9]+\.[0-9]+')
+row "$([ -n "$MVN_V" ] && echo ✅ || echo ❓)" "Maven (adopted)" "${MVN_V:-not installed} — brew-tracked"
+PG_APP=$([ -d "/Applications/PostgreSQL 18" ] && echo yes)
+row "$([ "$PG_APP" = yes ] && echo ✅ || echo ❓)" "PostgreSQL.app (adopted)" "$([ "$PG_APP" = yes ] && echo 'PostgreSQL 18 (pgAdmin 4, human GUI)' || echo 'not installed')"
+PSQL_V=$(psql --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+')
+if [ -n "$PSQL_V" ]; then
+    row "✅" "psql (libpq)" "$PSQL_V (brew libpq: current)"
+else
+    row "⬆️" "psql (libpq)" "installed but not on PATH — .zshrc PATH block missing (run setup.sh)"
+    STALE=$((STALE+1))
+fi
+PW_LATEST=$(curl -s --max-time 20 "https://registry.npmjs.org/@playwright/mcp/latest" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])" 2>/dev/null)
+PW_CUR=$(python3 -c "import json; print(json.load(open('$(npm root -g)/@playwright/mcp/package.json'))['version'])" 2>/dev/null)
+if [ -n "$PW_CUR" ] && [ -n "$PW_LATEST" ]; then
+    if [ "$PW_CUR" = "$PW_LATEST" ]; then
+        row "✅" "Playwright MCP" "$PW_CUR (npm: current)"
+    else
+        row "⬆️" "Playwright MCP" "$PW_CUR → $PW_LATEST — npm i -g @playwright/mcp"
+        STALE=$((STALE+1))
+    fi
+else
+    row "❓" "Playwright MCP" "installed: ${PW_CUR:-?}, npm: ${PW_LATEST:-?}"
+    FAILED=$((FAILED+1))
+fi
+if [ -d ~/Library/Caches/ms-playwright ] && ls ~/Library/Caches/ms-playwright 2>/dev/null | grep -q chromium-; then
+    row "✅" "Playwright chromium" "$(ls ~/Library/Caches/ms-playwright | grep 'chromium-' | head -1)"
+else
+    row "⬆️" "Playwright chromium" "browsers not installed — npx playwright install chromium"
+    STALE=$((STALE+1))
+fi
 
 # ── Manim / ManimGL (pypi)
 source "$STACK_DIR/manim-env/bin/activate" 2>/dev/null
