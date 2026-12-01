@@ -20,6 +20,13 @@
 
 - GUI + pvpython. Auto-detect: `PVAPP=$(ls -d /Applications/ParaView-*.app | head -1)`. Python API: `paraview.simple`.
 - **MCP:** launched via `$STACK/scripts/paraview-run.sh` (referenced by the generated config) — sets PYTHONPATH/DYLD_LIBRARY_PATH and auto-starts a headless pvserver on :11111 if none is running. Works out of the box, no GUI needed.
+
+## 3b. System tools (Docker, PostgreSQL, Playwright)
+
+- **Docker** (adopted, self-updating): `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: playwright + postgres servers. Skills: `docker-workflows`.
+- **PostgreSQL**: client `psql`/`pg_dump` (brew libpq, PATH via managed .zshrc line); servers per project in docker-compose; human GUI: Postgres.app + pgAdmin 4 (adopted). Skill: `postgres-workflows`.
+- **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`.
+- **Adopted** (watched, never removed by teardown): Docker Desktop, Java 21, Maven, Postgres.app.
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
 - Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
 - MCP tools: load_data, create_source, create_isosurface, create_slice, toggle_volume_rendering, color_by, rotate_camera, reset_camera, plot_over_line, warp_by_vector, create_streamline, get_pipeline.

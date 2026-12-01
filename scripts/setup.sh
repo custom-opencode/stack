@@ -16,7 +16,7 @@ echo ""
 # Render the real instructions immediately, so they exist from minute one —
 # the full sync into projects happens later (step 14/15 of update-all.sh,
 # or scripts/sync-agents.sh).
-echo ">>> 0/12 AGENTS.md render..."
+echo ">>> 0/13 AGENTS.md render..."
 if [ -f "$STACK_DIR/AGENTS.template.md" ]; then
     sed "s|{{STACK}}|$STACK_DIR|g" "$STACK_DIR/AGENTS.template.md" > "$STACK_DIR/AGENTS.md"
     # Local render of a tracked file — hide it from git status
@@ -30,7 +30,7 @@ fi
 # 1. SYSTEM DEPENDENCIES
 # ═══════════════════════════════════════
 
-echo ">>> 1/12 Homebrew..."
+echo ">>> 1/13 Homebrew..."
 # Manifest of what was already installed before the stack — teardown.sh uses it
 # to uninstall ONLY what the stack added (brew leaves list, formulae + casks).
 if [ ! -f "$STACK_DIR/.brew-pre-manifest.txt" ]; then
@@ -144,7 +144,7 @@ fi
 # 2. EXTERNAL MCP REPOSITORIES
 # ═══════════════════════════════════════
 
-echo ">>> 2/12 Cloning MCP servers..."
+echo ">>> 2/13 Cloning MCP servers..."
 cd "$STACK_DIR"
 
 clone_if_missing() {
@@ -167,7 +167,7 @@ clone_if_missing https://github.com/WolframResearch/WolframLanguageForJupyter.gi
 # 3. PYTHON VENV
 # ═══════════════════════════════════════
 
-echo ">>> 3/12 Python venv..."
+echo ">>> 3/13 Python venv..."
 
 create_venv() {
     local name=$1; shift
@@ -229,7 +229,7 @@ echo "  julia-mcp-env ready"
 # 4. NODE.JS DEPENDENCIES
 # ═══════════════════════════════════════
 
-echo ">>> 4/12 tldraw MCP..."
+echo ">>> 4/13 tldraw MCP..."
 cd "$STACK_DIR/tldraw-mcp"
 npm install
 npm run build
@@ -238,7 +238,7 @@ npm run build
 # 5. GLOBAL CLIs
 # ═══════════════════════════════════════
 
-echo ">>> 5/12 CLI tools..."
+echo ">>> 5/13 CLI tools..."
 
 echo "  Firecrawl CLI..."
 npx -y firecrawl-cli@latest init -y --browser || echo "  Firecrawl: init skipped (run manually: firecrawl init)"
@@ -256,7 +256,7 @@ npm install -g --allow-scripts=puppeteer "@kitschpatrol/tldraw-cli@latest"
 # 6. BROWSER FOR RENDERS
 # ═══════════════════════════════════════
 
-echo ">>> 6/12 Browser for render-visual and tldraw export..."
+echo ">>> 6/13 Browser for render-visual and tldraw export..."
 echo "  Installing Playwright Chromium..."
 npx -y playwright install chromium 2>/dev/null || echo "  Playwright: install manually (npx playwright install chromium)"
 echo "  Installing Puppeteer Chrome..."
@@ -271,7 +271,7 @@ fi
 # 7. CRAFT APPS CLI (office documents)
 # ═══════════════════════════════════════
 
-echo ">>> 7/12 Craft Apps CLI (headless, for the wordcraft/gridcraft/deckcraft/pdfcraft/figcraft MCP servers)..."
+echo ">>> 7/13 Craft Apps CLI (headless, for the wordcraft/gridcraft/deckcraft/pdfcraft/figcraft MCP servers)..."
 mkdir -p "$STACK_DIR/craft-cli"
 CRAFT_REPOS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
 # Fallback in case the GitHub API is unavailable (update-all.sh will
@@ -310,7 +310,7 @@ echo ""
 # 8. VS CODE EXTENSIONS
 # ═══════════════════════════════════════
 
-echo ">>> 8/12 VS Code extensions..."
+echo ">>> 8/13 VS Code extensions..."
 if command -v code &>/dev/null; then
     # Stack extensions: file viewing (.tldr, .ipynb, .tex, .wl, .jl, .py)
     # and language support. code --install-extension is idempotent.
@@ -353,7 +353,7 @@ echo ""
 # 9. SKILLS (store: $STACK_DIR/skills-store)
 # ═══════════════════════════════════════
 
-echo ">>> 9/12 Skills (assemble into $STACK_DIR/skills-store)..."
+echo ">>> 9/13 Skills (assemble into $STACK_DIR/skills-store)..."
 # Firecrawl skills were installed by firecrawl-cli init (step 5) — moved
 # into the store. Global skill directories are emptied: skills are visible
 # only in projects (attached via skills.paths in the config).
@@ -368,7 +368,7 @@ bash "$STACK_DIR/scripts/consolidate-skills.sh"
 # 10. JULIA PACKAGES
 # ═══════════════════════════════════════
 
-echo ">>> 10/12 Julia packages..."
+echo ">>> 10/13 Julia packages..."
 julia -e '
 using Pkg
 Pkg.add([
@@ -383,7 +383,7 @@ Pkg.add([
 # 11. OPENCODE CONFIG (project)
 # ═══════════════════════════════════════
 
-echo ">>> 11/12 Generating the OpenCode config..."
+echo ">>> 11/13 Generating the OpenCode config..."
 # The stack is attached ONLY in projects: the config is written to
 # .opencode/opencode.json of the stack folder. Projects get the same config
 # via sync-agents.sh and new-project.sh. The global ~/.config/opencode is used
@@ -394,7 +394,7 @@ bash "$STACK_DIR/scripts/gen-opencode-config.sh" "$STACK_DIR"
 # 11b. GITHUB CLI + GLOBAL CLIENT CONFIG
 # ═══════════════════════════════════════
 
-echo ">>> 11b/12 GitHub CLI (scopes) and permission config..."
+echo ">>> 11b/13 GitHub CLI (scopes) and permission config..."
 # The gh token needs full scopes — without them the agent cannot make PRs,
 # delete/move repos, or work with organizations. Login is interactive and
 # done ONCE per machine (the token lives in the keyring and survives restarts).
@@ -438,7 +438,39 @@ fi
 # ═══════════════════════════════════════
 
 echo ""
-echo ">>> 12/12 Stack check..."
+echo ">>> 12/13 System tools: Docker MCP profile + Playwright browsers + psql PATH..."
+# Docker MCP: catalog + profile with servers from stack.json (idempotent)
+if command -v docker &>/dev/null && docker info &>/dev/null; then
+    docker mcp catalog pull mcp/docker-mcp-catalog:latest >/dev/null 2>&1 || true
+    if ! docker mcp profile show stack >/dev/null 2>&1; then
+        docker mcp profile create --name stack --id stack >/dev/null 2>&1
+        docker mcp profile server add stack \
+            --server "catalog://mcp/docker-mcp-catalog:latest/playwright" >/dev/null 2>&1
+        [ -f "$STACK_DIR/docker-mcp/postgres.yaml" ] && \
+            docker mcp profile server add stack \
+                --server "file://$STACK_DIR/docker-mcp/postgres.yaml" >/dev/null 2>&1
+        echo "  Docker MCP profile 'stack': created (playwright, postgres)"
+    else
+        echo "  Docker MCP profile 'stack': exists"
+    fi
+else
+    echo "  docker: CLI/daemon not available — MCP profile skipped (Docker Desktop cask on a fresh machine, or start the app)"
+fi
+# Playwright browsers (shared cache, idempotent)
+if command -v npx &>/dev/null; then
+    npx playwright install chromium >/dev/null 2>&1 && echo "  Playwright chromium: ready" || echo "  Playwright chromium: install skipped (network)"
+fi
+# libpq (psql) is keg-only — expose to the user's shell via .zshrc PATH
+LIBPQ_BIN="$(brew --prefix libpq 2>/dev/null)/bin"
+if [ -d "$LIBPQ_BIN" ] && ! grep -q "opt/libpq/bin" "$HOME/.zshrc" 2>/dev/null; then
+    printf '\n# libpq (psql) — keg-only, exposed by the stack\nexport PATH="%s:$PATH"\n' "$LIBPQ_BIN" >> "$HOME/.zshrc"
+    echo "  psql: PATH block added to .zshrc"
+else
+    echo "  psql: PATH already present"
+fi
+echo ""
+
+echo ">>> 13/13 Stack check..."
 bash "$STACK_DIR/scripts/check-all.sh"
 
 echo ""

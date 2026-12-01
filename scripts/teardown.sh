@@ -66,6 +66,14 @@ if [ -f "$HOME/.zshrc" ] && grep -q "Stack network (managed" "$HOME/.zshrc"; the
 else
     echo "ℹ️ .zshrc: no managed block found"
 fi
+# libpq PATH block (managed, added by setup.sh step 12)
+if [ -f "$HOME/.zshrc" ] && grep -q "libpq (psql) — keg-only, exposed by the stack" "$HOME/.zshrc"; then
+    if [ "$DRY" = "1" ]; then echo "[dry] would remove the libpq PATH line from ~/.zshrc"
+    else
+        /usr/bin/sed -i '' '/libpq (psql) — keg-only, exposed by the stack/,+1d' "$HOME/.zshrc"
+        echo "✅ .zshrc: libpq PATH line removed"
+    fi
+fi
 
 # ── 3. Personal files (secrets, Wolfram ID, sudoers template) ──
 rmfile "$HOME/.stack-secrets.sh"
@@ -148,6 +156,19 @@ for pkg in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]
 done
 
 # ── 7b. Craft Apps GUI (installed by the stack via DMG — never pre-existing) ──
+# Playwright browser cache (installed by the stack's setup.sh / update-all.sh)
+if [ -d "$HOME/Library/Caches/ms-playwright" ]; then
+    if [ "$DRY" = "1" ]; then echo "[dry] would remove ~/Library/Caches/ms-playwright"
+    elif confirm "Remove Playwright browser cache (~400 MB)?"; then
+        rm -rf "$HOME/Library/Caches/ms-playwright" && echo "✅ removed: ms-playwright cache"; fi
+fi
+# Docker MCP profile 'stack' (created by setup.sh) + its local file entries
+if command -v docker &>/dev/null && docker info >/dev/null 2>&1 \
+   && docker mcp profile show stack >/dev/null 2>&1; then
+    if [ "$DRY" = "1" ]; then echo "[dry] would remove Docker MCP profile: stack"
+    elif confirm "Remove Docker MCP profile 'stack' (created by the stack)?"; then
+        docker mcp profile remove stack >/dev/null 2>&1 && echo "✅ Docker MCP profile removed: stack"; fi
+fi
 for app in WordCraft GridCraft DeckCraft PdfCraft FigCraft; do
     app="/Applications/${app}.app"
     [ -d "$app" ] || continue

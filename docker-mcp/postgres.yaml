@@ -1,0 +1,7 @@
+name: postgres
+title: Postgres MCP Pro
+type: server
+image: crystaldba/postgres-mcp:latest
+description: PostgreSQL database access (read/restricted mode by default) — schema inspection, SQL queries, health checks. Official MCP from postgresql.org does not exist; this is the de-facto standard, MIT, registry-listed.
+command:
+  - --access-mode=restricted
