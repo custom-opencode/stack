@@ -42,3 +42,4 @@ assets/
 # Scratch
 /painting.tldraw
 paraview-mcp/logs/
+.playwright-mcp/

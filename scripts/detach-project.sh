@@ -54,9 +54,15 @@ else
     echo "  ℹ️ No .opencode/ present"
 fi
 
-# 2. AGENTS.md: remove the stack section if present
+# 2. AGENTS.md: remove the stack section if present; if the file is just
+#    the stack bootstrap copy (created by new-project.sh, no user content),
+#    remove it entirely
+DRY="${DRY:-0}"
 AGENTS="$PROJECT_DIR/AGENTS.md"
-if [ -f "$AGENTS" ] && grep -q "STACK:START" "$AGENTS"; then
+if [ -f "$AGENTS" ] && diff -q "$AGENTS" "$STACK_DIR/AGENTS.md" >/dev/null 2>&1; then
+    if [ "$DRY" = "1" ]; then echo "[dry] would remove AGENTS.md (unmodified stack bootstrap copy)"
+    else rm -f "$AGENTS" && echo "  ✅ AGENTS.md removed (unmodified stack bootstrap copy)"; fi
+elif [ -f "$AGENTS" ] && grep -q "STACK:START" "$AGENTS"; then
     python3 - "$AGENTS" << 'PYEOF'
 import re, sys
 p = sys.argv[1]
