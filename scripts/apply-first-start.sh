@@ -13,7 +13,6 @@ SECRETS="$HOME/.stack-secrets.sh"
 
 # Parse the form line by line (not source!): spaces in values and
 # missing quotes must not break parsing; strip trailing # comments.
-FORM_VARS=""
 while IFS= read -r line || [ -n "$line" ]; do
     line="${line%%#*}"            # strip comment
     line="${line%"${line##*[![:space:]]}"}"   # trim right
@@ -25,6 +24,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     val="${val%\"}"; val="${val#\"}"      # strip optional quotes
     val="${val%\'}"; val="${val#\'}"
     eval "$key=\$val"
+    # shellcheck disable=SC2163  # export the variable whose name is in $key
     export "$key"
 done < "$FORM"
 

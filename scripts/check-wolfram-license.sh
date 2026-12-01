@@ -1,9 +1,8 @@
 #!/bin/bash
 # Check the Wolfram Engine license (macOS)
-# Run: cd $STACK_DIR && bash check-wolfram-license.sh
+# Run: bash check-wolfram-license.sh
 # Note: uses the macOS-specific command date -j -f
 
-STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 echo "=== Wolfram license check ==="
 echo ""
 
@@ -53,6 +52,8 @@ if [ -n "$EXPIRY_DATE" ] && [ -n "$TODAY" ]; then
 else
     echo ""
     echo "⚠️  Could not compute the number of days"
+    # LicenseExpirationDate is a Wolfram variable, not a shell one (single-quoted code)
+    # shellcheck disable=SC2154
     echo "   Check the date manually: wolframscript -code 'Print[$LicenseExpirationDate]'"
 fi
 

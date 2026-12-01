@@ -4,7 +4,9 @@
 # Usage: bash ecosystem-watch.sh   (read-only; never installs anything)
 set -uo pipefail
 
-export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+# libpq is keg-only — resolve its bin via brew (Apple Silicon and Intel differ)
+LIBPQ_BIN="$(brew --prefix libpq 2>/dev/null)/bin"
+[ -d "$LIBPQ_BIN" ] && export PATH="$LIBPQ_BIN:$PATH"
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="$STACK_DIR/stack.json"
@@ -118,9 +120,9 @@ else
 fi
 
 # ── VSIX extensions (vscode marketplace-less, pinned tags in stack.json) ──
-while IFS='|' read -r extname tag repo; do
+while IFS='|' read -r extname tag _repo; do
     WANT_VER=${tag#vscode-v}
-    CUR_VER=$(ls ~/".vscode/extensions/" 2>/dev/null | grep "^$extname" | head -1 | sed "s/^$extname-//; s/-.*//")
+    CUR_VER=$(compgen -G "$HOME/.vscode/extensions/$extname-*" 2>/dev/null | head -1 | sed "s|.*/$extname-||; s/-.*//")
     if [ -z "$CUR_VER" ]; then
         row "❓" "VSIX: $extname" "not installed (pin: $WANT_VER)"
         FAILED=$((FAILED+1))
@@ -173,8 +175,9 @@ else
     row "❓" "Playwright MCP" "installed: ${PW_CUR:-?}, npm: ${PW_LATEST:-?}"
     FAILED=$((FAILED+1))
 fi
-if [ -d ~/Library/Caches/ms-playwright ] && ls ~/Library/Caches/ms-playwright 2>/dev/null | grep -q chromium-; then
-    row "✅" "Playwright chromium" "$(ls ~/Library/Caches/ms-playwright | grep 'chromium-' | head -1)"
+PW_CACHE="$HOME/Library/Caches/ms-playwright"
+if compgen -G "$PW_CACHE/chromium-*" >/dev/null; then
+    row "✅" "Playwright chromium" "$(compgen -G "$PW_CACHE/chromium-*" | head -1 | sed 's|.*/||')"
 else
     row "⬆️" "Playwright chromium" "browsers not installed — npx playwright install chromium"
     STALE=$((STALE+1))
@@ -239,7 +242,7 @@ else
 fi
 
 # ── Skills store vs sources
-STANDALONE=$(ls "$STACK_DIR/skills" 2>/dev/null | grep -v shared-references | wc -l | tr -d ' ')
+STANDALONE=$(find "$STACK_DIR/skills" -maxdepth 1 -mindepth 1 -type d -not -name shared-references 2>/dev/null | wc -l | tr -d ' ')
 ARIS=$(grep -v '^#' "$STACK_DIR/aris-skills.txt" 2>/dev/null | grep -c .)
 row "ℹ️" "Skills" "standalone: $STANDALONE in skills/, ARIS: ${ARIS:-?} in aris-skills.txt (counts are enforced by check-docs.sh)"
 
@@ -248,8 +251,11 @@ if command -v wolframscript &>/dev/null; then
     WL_DATE=$(wolframscript -code 'Print[$LicenseExpirationDate]' 2>/dev/null | head -1)
     row "ℹ️" "Wolfram license" "expires: $WL_DATE (renew at https://www.wolfram.com/engine/)"
 fi
-if [ -f ~/.stack-secrets.sh ]; then
-    source ~/.stack-secrets.sh 2>/dev/null
+SECRETS_FILE="$HOME/.stack-secrets.sh"
+# SC1090: the path is fixed at $HOME/.stack-secrets.sh; secrets are optional
+# shellcheck disable=SC1090
+if [ -f "$SECRETS_FILE" ]; then
+    source "$SECRETS_FILE" 2>/dev/null
     if [ -n "${PROXY_EXPIRES:-}" ]; then
         row "ℹ️" "Proxy" "expires: $PROXY_EXPIRES (renew before it lapses)"
     fi

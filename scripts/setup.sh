@@ -175,8 +175,9 @@ create_venv() {
         python3.12 -m venv "$dir"
     fi
     source "$dir/bin/activate"
-    pip install --upgrade pip
-    pip install "$@"
+    pip install --upgrade pip || true
+    # a failed install must not kill the whole setup (set -e): report and continue
+    pip install "$@" || echo "  $name: ⚠️ pip install failed (network?) — retry: source $dir/bin/activate && pip install $*"
     deactivate
     echo "  $name ready"
 }

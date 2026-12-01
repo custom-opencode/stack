@@ -19,7 +19,7 @@ echo ""
 # ═══════════════════════════════════════
 
 echo ">>> 1/15 Repository..."
-cd "$STACK_DIR"
+cd "$STACK_DIR" || exit 1
 git pull --ff-only 2>/dev/null && echo "  Repository updated" || echo "  Repository already up to date or error"
 echo ""
 
@@ -101,7 +101,7 @@ echo ""
 
 echo ">>> 5/15 tldraw MCP build..."
 if [ -d "$STACK_DIR/tldraw-mcp" ]; then
-    cd "$STACK_DIR/tldraw-mcp"
+    cd "$STACK_DIR/tldraw-mcp" || exit 1
     npm install --silent || echo "  npm install: error (check the network)"
     npm run build --silent || echo "  npm build: error"
     echo "  tldraw-mcp built"
@@ -188,7 +188,7 @@ for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
     print(e['tag'] + '|' + e['asset'] + '|' + e['name'] + '|' + e['repo'])" | while IFS='|' read -r tag asset extname repo; do
         WANT_VER=${tag#vscode-v}
         if code --list-extensions 2>/dev/null | grep -q "^$extname$"; then
-            CUR_VER=$(ls ~/".vscode/extensions/" 2>/dev/null | grep "^$extname" | head -1 | sed "s/^$extname-//; s/-.*//")
+            CUR_VER=$(compgen -G "$HOME/.vscode/extensions/$extname-*" 2>/dev/null | head -1 | sed "s|.*/$extname-||; s/-.*//")
             if [ "$CUR_VER" = "$WANT_VER" ]; then
                 echo "  $extname: $CUR_VER up to date"
             else
@@ -219,7 +219,7 @@ npx playwright install chromium >/dev/null 2>&1 && echo "  Playwright chromium: 
 # Chrome for tldraw export — version comes from the pin of the installed tldraw-cli
 CHROME_VER=$(bash "$STACK_DIR/scripts/chrome-version.sh" 2>/dev/null)
 if [ -n "$CHROME_VER" ]; then
-    if ls ~/.cache/puppeteer/chrome/ 2>/dev/null | grep -q "$CHROME_VER"; then
+    if compgen -G "$HOME/.cache/puppeteer/chrome/*$CHROME_VER*" >/dev/null; then
         echo "  Chrome $CHROME_VER: already installed"
     else
         echo "  Chrome $CHROME_VER: installing for tldraw export..."

@@ -3,11 +3,10 @@
 # (via its bundled puppeteer). Prints the version or nothing.
 # Usage:
 #   VER=$(bash $STACK_DIR/scripts/chrome-version.sh)     # get version
-#   bash $STACK_DIR/scripts/chrome-version.sh            # print
+#   bash scripts/chrome-version.sh                       # print
 
 set -uo pipefail
 
-STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NPM_ROOT="$(npm root -g 2>/dev/null)"
 # Puppeteer is usually nested inside tldraw-cli; if npm hoists or the
 # package layout changes — fall back to any puppeteer next to the CLI

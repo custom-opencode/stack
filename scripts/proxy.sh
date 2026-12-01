@@ -110,12 +110,17 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
             echo "Proxy NOT configured (optional) — traffic goes direct."
             echo "To enable: fill in the proxy fields in $STACK_DIR/first-start.txt and run apply-first-start.sh"
             _stack_proxy_expiry 2>/dev/null || true
-            return 0 2>/dev/null || exit 0
+            exit 0
         fi
         _stack_proxy_expiry
         echo "env http_proxy set, no_proxy: $no_proxy"
         GIT_P=$(git config --global --get http.https://github.com.proxy 2>/dev/null)
-        echo "git→github: ${GIT_P:+via proxy ($HOST)}${GIT_P:-direct route}"
+        if [ -n "$GIT_P" ]; then
+            # print host only — never echo credentials
+            echo "git→github: via proxy ($(printf '%s' "$GIT_P" | sed 's|.*@||'))"
+        else
+            echo "git→github: direct route"
+        fi
         ;;
     expiry) _stack_proxy_expiry ;;
     git)
@@ -154,19 +159,6 @@ fi
 # ═══ Source mode (from .zshrc) ═══
 # The proxy is OPTIONAL: if personal values are not set (no
 # ~/.stack-secrets.sh or empty fields) — traffic goes direct, the stack works.
-
-_stack_proxy_export_env() {
-    export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES
-    if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then
-        export http_proxy="$STACK_PROXY_HTTP" HTTP_PROXY="$STACK_PROXY_HTTP"
-        export https_proxy="$STACK_PROXY_HTTP" HTTPS_PROXY="$STACK_PROXY_HTTP"
-        export all_proxy="$STACK_PROXY_SOCKS"
-        export no_proxy="localhost,127.0.0.1,::1,*.local"
-        export NO_PROXY="$no_proxy"
-    else
-        unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy 2>/dev/null
-        export no_proxy="localhost,127.0.0.1,::1,*.local"
-        export NO_PROXY="$no_proxy"
-    fi
-}
+# (_stack_proxy_export_env defined above is reused; the exports happen
+# unconditionally at the end of this file.)
 _stack_proxy_export_env

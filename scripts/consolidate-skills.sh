@@ -59,7 +59,7 @@ for gdir in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
         # Known sources: already in the store, or firecrawl skills
         if [ -d "$STORE/$name" ] || [ "$name" = "firecrawl" ] || [ "${name#firecrawl-}" != "$name" ]; then
             rsync -aL "$gdir/$name/" "$STORE/$name/" 2>/dev/null
-            rm -rf "$gdir/$name"
+            rm -rf "${gdir:?}/$name"
         fi
     done
 done

@@ -91,9 +91,11 @@ if [ "${1:-}" = "--prune" ] || [ "${2:-}" = "--prune" ]; then
             [[ "$line" =~ ^[[:space:]]*# ]] && continue
             [[ -z "${line// }" ]] && continue
             P="$line"
+            # SC2088: a literal "~" prefix in the registry — expanded manually below
+            # shellcheck disable=SC2088
             case "$P" in
                 "~") P="$HOME" ;;
-                "~/"*) P="$HOME/${P#\~/}" ;;
+                "~/"*) P="$HOME${P#?}" ;;
             esac
             if [ ! -d "$P" ]; then
                 grep -vxF "$line" "$REGISTRY" > "$REGISTRY.tmp" && mv "$REGISTRY.tmp" "$REGISTRY"
@@ -124,9 +126,10 @@ while IFS= read -r project || [ -n "$project" ]; do
     [[ -z "${project// }" ]] && continue
 
     # Expand ~ to an absolute path (no eval)
+    # shellcheck disable=SC2088  # literal "~" prefix — expanded manually below
     case "$project" in
         "~") project="$HOME" ;;
-        "~/"*) project="$HOME/${project#\~/}" ;;
+        "~/"*) project="$HOME${project#?}" ;;
     esac
 
     # Deduplication

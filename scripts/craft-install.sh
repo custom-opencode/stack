@@ -10,7 +10,7 @@ set -uo pipefail
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$STACK_DIR/craft-downloads"
-cd "$DIR"
+mkdir -p "$DIR" && cd "$DIR" || exit 1
 FORCE=${1:-}
 
 APPS="wordcraft gridcraft deckcraft pdfcraft figcraft"
