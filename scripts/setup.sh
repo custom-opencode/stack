@@ -207,6 +207,10 @@ sed -i '' 's/FastMCP("ParaView", system_prompt=default_prompt)/FastMCP("ParaView
 if grep -q 'system_prompt=default_prompt' "$STACK_DIR/paraview-mcp/paraview_mcp_server.py" 2>/dev/null; then
     echo "  ⚠️ ParaView MCP patch not applied (upstream signature changed) — the server may fail; check paraview_mcp_server.py"
 fi
+# 3) logs live in the stack, not in $HOME: log_dir honors PARAVIEW_LOG_DIR,
+#    defaults to <clone>/logs
+sed -i '' 's|log_dir = Path.home() / "paraview_logs"|log_dir = Path(os.environ.get("PARAVIEW_LOG_DIR", str(Path(__file__).resolve().parent / "logs")))|' \
+    "$STACK_DIR/paraview-mcp/paraview_mcp_server.py" || true
 PV_SITES="$("$STACK_DIR/paraview-mcp-env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)"
 cp "${PV_SITES:-$STACK_DIR/paraview-mcp-env/lib/python3.12/site-packages}/typing_extensions.py" \
     "$STACK_DIR/paraview-mcp/typing_extensions.py" 2>/dev/null || true
