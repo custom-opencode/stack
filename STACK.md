@@ -23,10 +23,10 @@
 
 ## 3b. System tools (Docker, PostgreSQL, Playwright)
 
-- **Docker** (adopted, self-updating): `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: playwright + postgres servers. Skills: `docker-workflows`.
-- **PostgreSQL**: client `psql`/`pg_dump` (brew libpq, PATH via managed .zshrc line); servers per project in docker-compose; human GUI: Postgres.app + pgAdmin 4 (adopted). Skill: `postgres-workflows`.
+- **Docker**: `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: playwright + postgres servers. Fresh machines get Docker Desktop via the cask in setup. Skill: `docker-workflows`.
+- **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 (brew libpq, PATH via managed .zshrc line); servers per project in docker-compose (`postgres:19`; image 18+ mounts the volume at `/var/lib/postgresql`). Skill: `postgres-workflows`.
 - **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`.
-- **Adopted** (watched, never removed by teardown): Docker Desktop, Java 21, Maven, Postgres.app.
+- Java/Maven live outside the stack — the stack watches only what it installs.
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
 - Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
 - MCP tools: load_data, create_source, create_isosurface, create_slice, toggle_volume_rendering, color_by, rotate_camera, reset_camera, plot_over_line, warp_by_vector, create_streamline, get_pipeline.

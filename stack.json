@@ -5,7 +5,7 @@
     "upstream": "https://github.com/anomalyco/opencode"
   },
   "brew": {
-    "formulae": ["python@3.12", "node", "gh", "ffmpeg", "juliaup", "ripgrep", "libpq", "maven"],
+    "formulae": ["python@3.12", "node", "gh", "ffmpeg", "juliaup", "ripgrep", "libpq"],
     "casks": [
       { "name": "wolfram-engine", "app_glob": "Wolfram" },
       { "name": "paraview", "app_glob": "ParaView-" },
@@ -17,12 +17,6 @@
       { "name": "docker-desktop", "app_glob": "Docker", "when": "the docker CLI is missing" }
     ]
   },
-  "adopted": [
-    { "name": "docker-desktop", "detect": "docker --version", "watch": "cask: docker-desktop" },
-    { "name": "openjdk21", "detect": "java -version", "watch": "manual" },
-    { "name": "maven", "detect": "mvn -version", "watch": "brew: maven" },
-    { "name": "postgres-app", "detect": "ls '/Applications/PostgreSQL 18'", "watch": "manual" }
-  ],
   "npm": {
     "global": ["firecrawl-cli", "@bpmnkit/cli", "@playwright/mcp"],
     "tldraw_cli": "@kitschpatrol/tldraw-cli"

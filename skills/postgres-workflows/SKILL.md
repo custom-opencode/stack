@@ -6,8 +6,9 @@ description: Work with PostgreSQL — connect via psql to project containers or 
 # PostgreSQL in the stack
 
 Client: `psql` / `pg_dump` / `pg_restore` from brew `libpq` (psql 19.x; server
-versions stay independent). Servers: per-project containers (postgres:16 via
-docker-compose) or the adopted Postgres.app for human GUI work (pgAdmin 4).
+versions stay independent). Servers: per-project containers (`postgres:19` via docker-compose; the official image
+18+ mounts the volume at `/var/lib/postgresql`). Human GUI (pgAdmin/DBeaver)
+is the user's own, outside the stack.
 
 ## Connect (state first)
 
@@ -65,4 +66,4 @@ Store dumps inside the project (e.g. `<project>/backups/`), never in `$HOME`.
 - Destructive SQL (`drop`, `truncate`, `update`/`delete` without `where`) — only
   after showing the user what it will affect.
 - Server versions may differ from client 19 — pin server images per project
-  (postgres:16 in union-financial-aid) and never "upgrade" a data volume silently.
+  (postgres:19 everywhere) and never "upgrade" a data volume silently.

@@ -163,7 +163,7 @@ else
     echo "❌ $BK_OK/$BK_ALL (CLI/MCP/VS Code ext)"
 fi
 
-# System tools: Docker, Java/Maven (adopted), psql, Playwright
+# System tools: Docker, psql, Playwright
 echo -n "Docker: "
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     echo "✅ $(docker --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1) — daemon running"
@@ -171,12 +171,6 @@ elif command -v docker >/dev/null 2>&1; then
     echo "⚠️ CLI present, daemon not running"
 else
     echo "❌ not found"
-fi
-echo -n "Java/Maven (adopted): "
-if command -v java >/dev/null 2>&1 && command -v mvn >/dev/null 2>&1; then
-    echo "✅ $(java -version 2>&1 | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1), $(mvn -version 2>/dev/null | head -1 | grep -oE '3\.[0-9]+\.[0-9]+')"
-else
-    echo "❌ missing"
 fi
 echo -n "psql (libpq): "
 if command -v psql >/dev/null 2>&1; then
