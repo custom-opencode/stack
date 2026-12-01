@@ -7,7 +7,7 @@ description: Work with BPMN 2.0 processes, DMN decisions and Camunda forms in th
 
 BPMN Kit (`@bpmnkit/cli`) is the single tool for process work: one npm package
 provides the CLI (`bpmnkit`/`casen`), the MCP server (`bpmn-mcp`, Code Mode:
-`tools.bpmnkit.*`), offline docs (`bpmnkit-docs ask "..."`) and the VS Code
+`tools.bpmnkit.*`), offline docs (`bpmnkit agent-card bpmn|dmn|form`) and the VS Code
 extension for the human. Everything runs locally; a Camunda 8 cluster is only
 needed for actual deployment.
 
@@ -31,8 +31,8 @@ needed for actual deployment.
 
    It is ~1k tokens and self-sufficient for authoring.
 
-3. **Deeper questions:** `npx bpmnkit-docs ask "<question>"` — answers from the
-   documentation of the installed version, offline.
+3. **Deeper questions:** `bpmnkit agent-card bpmn|dmn|form` — a ~1k-token
+   self-sufficient cheat sheet (replaces the removed `bpmnkit-docs` command).
 
 4. **Validate anything, any time:**
 

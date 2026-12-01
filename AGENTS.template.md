@@ -117,7 +117,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 - The MCP reliably creates/saves/edits `.tldr`; live sync with an already-open desktop canvas is not guaranteed
 
 ### BPMN (process models)
-- BPMN Kit: one npm package = CLI `bpmnkit` (alias `casen`) + MCP server `bpmnkit` (Code Mode) + offline docs (`npx bpmnkit-docs ask "..."`)
+- BPMN Kit: one npm package = CLI `bpmnkit` (alias `casen`) + MCP server `bpmnkit` (Code Mode) + offline docs (`bpmnkit agent-card bpmn|dmn|form` — a ~1k-token self-sufficient cheat sheet)
 - Workflow: write a compact spec (`*.txt`) → `bpmnkit build <spec>` (writes laid-out `.bpmn` + forms, lints) → `bpmnkit check …` → `bpmnkit view` / render. Never hand-edit `.bpmn` XML or DI coordinates
 - `bpmnkit agent-card bpmn|dmn|form` — a ~1k-token self-sufficient cheat sheet; load once per session
 - Skill: `bpmn-process` (in skills-store) holds the stack conventions (diagram paths are per project, set by the user)
