@@ -139,9 +139,13 @@ EOF
 
 # ── System tools (stack-owned) ──
 DK_CUR=$(docker --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-if [ -n "$DK_CUR" ]; then
+DK_OUT=$(brew outdated --cask --verbose docker-desktop 2>/dev/null | head -1 | grep -oE '[0-9.]+[^ )]*' | tail -1)
+if [ -n "$DK_CUR" ] && [ -n "$DK_OUT" ]; then
+    row "⬆️" "Docker" "$DK_CUR → $DK_OUT available (brew cask) — update-all.sh"
+    STALE=$((STALE+1))
+elif [ -n "$DK_CUR" ]; then
     if docker info >/dev/null 2>&1; then
-        row "✅" "Docker" "$DK_CUR — daemon running"
+        row "✅" "Docker" "$DK_CUR — daemon running (brew cask: current)"
     else
         row "⚠️" "Docker" "$DK_CUR — daemon not running (docker-mcp unavailable)"
         FAILED=$((FAILED+1))
