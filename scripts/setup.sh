@@ -251,6 +251,17 @@ firecrawl setup workflows >/dev/null 2>&1 || true
 echo "  tldraw CLI..."
 npm install -g --allow-scripts=puppeteer "@kitschpatrol/tldraw-cli@latest"
 
+# npm globals from the manifest (single source of truth, like brew formulae)
+NPM_GLOBALS="$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')"
+for pkg in $NPM_GLOBALS; do
+    if npm ls -g "$pkg" >/dev/null 2>&1; then
+        echo "  $pkg: already installed"
+    else
+        npm install -g --allow-scripts=puppeteer "$pkg@latest" >/dev/null 2>&1 \
+            && echo "  $pkg: ✅" || echo "  $pkg: ⚠️ failed — run: npm i -g $pkg"
+    fi
+done
+
 # ═══════════════════════════════════════
 # 6. BROWSER FOR RENDERS
 # ═══════════════════════════════════════
