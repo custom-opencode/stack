@@ -5,8 +5,9 @@ description: Run and manage Docker containers/compose stacks in this stack — d
 
 # Docker in the stack
 
-Docker Desktop is **adopted** (installed by its vendor; the stack watches it but
-does not own or remove it). CLI + `docker compose` + the `docker-mcp` MCP server
+Docker Desktop self-updates (if it predates the stack, the vendor remains its
+owner; a fresh machine gets it via the stack's cask). CLI + `docker compose` +
+the `docker-mcp` MCP server
 (via `docker mcp gateway run --profile stack`, Code Mode: `tools.docker_mcp.*`).
 
 ## State first, always
@@ -24,7 +25,7 @@ The `docker-mcp` MCP tools only work while the daemon runs.
 ## Per-project services (the standard pattern)
 
 Every project owns its services in its own `docker-compose.yml` (see
-union-financial-aid: postgres:16). Never create containers "somewhere":
+union-financial-aid: postgres:19). Never create containers "somewhere":
 
 ```
 cd <project> && docker compose up -d       # start

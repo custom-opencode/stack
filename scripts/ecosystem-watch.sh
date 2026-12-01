@@ -137,24 +137,18 @@ for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']:
     print(e['name'] + '|' + e['tag'] + '|' + e['repo'])")
 EOF
 
-# ── Adopted system tools (not stack-owned; watched, never removed by the stack) ──
+# ── System tools (stack-owned) ──
 DK_CUR=$(docker --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
 if [ -n "$DK_CUR" ]; then
     if docker info >/dev/null 2>&1; then
-        row "✅" "Docker (adopted)" "$DK_CUR — daemon running"
+        row "✅" "Docker" "$DK_CUR — daemon running"
     else
-        row "⚠️" "Docker (adopted)" "$DK_CUR — daemon not running (docker-mcp unavailable)"
+        row "⚠️" "Docker" "$DK_CUR — daemon not running (docker-mcp unavailable)"
         FAILED=$((FAILED+1))
     fi
 else
-    row "❓" "Docker (adopted)" "not installed"
+    row "❓" "Docker" "not installed (cask docker-desktop on a fresh machine)"
 fi
-JV=$(java -version 2>&1 | head -1 | grep -oE '"[0-9.]+"' | tr -d '"')
-row "$([ -n "$JV" ] && echo ✅ || echo ❓)" "Java (adopted)" "${JV:-not installed} — needed by union-financial-aid backend"
-MVN_V=$(mvn -version 2>/dev/null | head -1 | grep -oE '3\.[0-9]+\.[0-9]+')
-row "$([ -n "$MVN_V" ] && echo ✅ || echo ❓)" "Maven (adopted)" "${MVN_V:-not installed} — brew-tracked"
-PG_APP=$([ -d "/Applications/PostgreSQL 18" ] && echo yes)
-row "$([ "$PG_APP" = yes ] && echo ✅ || echo ❓)" "PostgreSQL.app (adopted)" "$([ "$PG_APP" = yes ] && echo 'PostgreSQL 18 (pgAdmin 4, human GUI)' || echo 'not installed')"
 PSQL_V=$(psql --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+')
 if [ -n "$PSQL_V" ]; then
     row "✅" "psql (libpq)" "$PSQL_V (brew libpq: current)"
