@@ -19,9 +19,11 @@ if [ $# -eq 0 ]; then
 fi
 
 INPUT_DIR="$1"
+# SC2088: a literal "~" prefix typed by the user — expanded manually below
+# shellcheck disable=SC2088
 case "$INPUT_DIR" in
     "~") INPUT_DIR="$HOME" ;;
-    "~/"*) INPUT_DIR="$HOME/${INPUT_DIR#\~/}" ;;
+    "~/"*) INPUT_DIR="$HOME${INPUT_DIR#?}" ;;
 esac
 
 if [ ! -d "$INPUT_DIR" ]; then

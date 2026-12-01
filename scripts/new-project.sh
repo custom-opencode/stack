@@ -22,9 +22,11 @@ fi
 
 # Expand ~ to an absolute path (no eval, for safety)
 INPUT_DIR="$1"
+# SC2088: a literal "~" prefix typed by the user — expanded manually below
+# shellcheck disable=SC2088
 case "$INPUT_DIR" in
     "~") INPUT_DIR="$HOME" ;;
-    "~/"*) INPUT_DIR="$HOME/${INPUT_DIR#\~/}" ;;
+    "~/"*) INPUT_DIR="$HOME${INPUT_DIR#?}" ;;
 esac
 
 # Create the directory if it does not exist
@@ -64,9 +66,10 @@ while IFS= read -r line; do
     [[ "$line" =~ ^[[:space:]]*# ]] && continue
     [[ -z "${line// }" ]] && continue
     EXPANDED="$line"
+    # shellcheck disable=SC2088  # literal "~" prefix — expanded manually below
     case "$EXPANDED" in
         "~") EXPANDED="$HOME" ;;
-        "~/"*) EXPANDED="$HOME/${EXPANDED#\~/}" ;;
+        "~/"*) EXPANDED="$HOME${EXPANDED#?}" ;;
     esac
     if [ "$EXPANDED" = "$PROJECT_DIR" ]; then
         ALREADY_REGISTERED=true

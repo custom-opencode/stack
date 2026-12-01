@@ -95,7 +95,7 @@ if [ -e "$HOME/.firecrawl" ]; then
 fi
 for d in "$HOME/.claude/skills" "$HOME/.config/opencode/skills" \
          "$HOME/.claude/commands" "$HOME/.codex/skills"; do
-    if [ -d "$d" ] && ls "$d" 2>/dev/null | grep -q 'firecrawl'; then
+    if [ -d "$d" ] && compgen -G "$d/*firecrawl*" >/dev/null; then
         if [ "$DRY" = "1" ]; then
             echo "[dry] would remove firecrawl skills from: $d"
         elif confirm "Remove firecrawl skills from $d?"; then

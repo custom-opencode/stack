@@ -9,7 +9,6 @@ bad() { echo "❌ $1"; FAIL=1; }
 ok()  { echo "✅ $1"; }
 
 DOCS=("$STACK_DIR/README.md" "$STACK_DIR/STACK.md" "$STACK_DIR/CONTRIBUTING.md" "$STACK_DIR/AGENTS.template.md")
-docs_grep() { grep -ho "$1" "${DOCS[@]}" 2>/dev/null | head -1; }
 
 # 1. Every script mentioned in the docs exists; every script is mentioned somewhere
 MENTIONED=$(grep -rho 'scripts/[a-z-]*\.sh' "${DOCS[@]}" 2>/dev/null | sort -u)

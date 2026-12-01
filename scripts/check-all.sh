@@ -4,7 +4,9 @@
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/.juliaup/bin:$PATH"
-export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+# libpq is keg-only — resolve its bin via brew (Apple Silicon and Intel differ)
+LIBPQ_BIN="$(brew --prefix libpq 2>/dev/null)/bin"
+[ -d "$LIBPQ_BIN" ] && export PATH="$LIBPQ_BIN:$PATH"
 
 echo "=== Stack check ==="
 echo ""
@@ -179,7 +181,7 @@ else
     echo "❌ not found"
 fi
 echo -n "Playwright: "
-if command -v playwright-mcp >/dev/null 2>&1 && ls ~/Library/Caches/ms-playwright 2>/dev/null | grep -q chromium-; then
+if command -v playwright-mcp >/dev/null 2>&1 && compgen -G "$HOME/Library/Caches/ms-playwright/chromium-*" >/dev/null; then
     echo "✅ MCP + chromium browsers"
 else
     echo "❌ MCP or browsers missing"
@@ -258,9 +260,11 @@ if [ -f "$STACK_DIR/projects.txt" ]; then
     while IFS= read -r line; do
         [[ "$line" =~ ^[[:space:]]*# ]] && continue
         [[ -z "${line// }" ]] && continue
+        # SC2088: a literal "~" prefix (not a home-dir path) — expansion is handled below
+        # shellcheck disable=SC2088
         case "$line" in
             "~") P="$HOME" ;;
-            "~/"*) P="$HOME/${line#\~/}" ;;
+            "~/"*) P="$HOME${line#?}" ;;
             *) P="$line" ;;
         esac
         PROJ_TOTAL=$((PROJ_TOTAL+1))
