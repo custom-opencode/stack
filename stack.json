@@ -72,7 +72,7 @@
     },
     {
       "name": "playwright",
-      "command": ["__NPM_ROOT__/@playwright/mcp/cli.js"],
+      "command": ["__NPM_ROOT__/@playwright/mcp/cli.js", "--browser", "chromium"],
       "timeout": 120000
     },
     {

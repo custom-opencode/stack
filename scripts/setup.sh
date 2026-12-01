@@ -63,9 +63,8 @@ brew install $BREW_FORMULAE
 echo ">>> Brew casks (GUI): $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"casks": \[[^]]*\]' | grep -o '"name": "[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')..."
 CASKS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '{ "name": "[^"]*", "app_glob": "[^"]*" }' \
     | sed 's/{ "name": "//; s/", "app_glob": "/ /; s/" }//')
-for pair in $'\n'$CASKS; do
-    [ -z "$pair" ] && continue
-    set -- $pair; cask=$1; appdir=$2
+while IFS=' ' read -r cask appdir; do
+    [ -n "$cask" ] && [ -n "$appdir" ] || continue
     if brew list --cask "$cask" &>/dev/null; then
         echo "  $cask: already installed (cask)"
     elif ls -d /Applications/"$appdir"* >/dev/null 2>&1; then
@@ -75,7 +74,7 @@ for pair in $'\n'$CASKS; do
     else
         echo "  $cask: ⚠️ not installed — install manually: brew install --cask $cask"
     fi
-done
+done <<< "$CASKS"
 
 # VS Code: official cask if the `code` CLI is unavailable (needed for stack extensions)
 if ! command -v code &>/dev/null; then
@@ -460,11 +459,11 @@ fi
 if command -v npx &>/dev/null; then
     npx playwright install chromium >/dev/null 2>&1 && echo "  Playwright chromium: ready" || echo "  Playwright chromium: install skipped (network)"
 fi
-# libpq (psql) is keg-only — expose to the user's shell via .zshrc PATH
+# libpq (psql) is keg-only — expose to every zsh (agent shells are non-interactive, .zshenv) PATH
 LIBPQ_BIN="$(brew --prefix libpq 2>/dev/null)/bin"
-if [ -d "$LIBPQ_BIN" ] && ! grep -q "opt/libpq/bin" "$HOME/.zshrc" 2>/dev/null; then
-    printf '\n# libpq (psql) — keg-only, exposed by the stack\nexport PATH="%s:$PATH"\n' "$LIBPQ_BIN" >> "$HOME/.zshrc"
-    echo "  psql: PATH block added to .zshrc"
+if [ -d "$LIBPQ_BIN" ] && ! grep -q "opt/libpq/bin" "$HOME/.zshenv" 2>/dev/null; then
+    printf '\n# libpq (psql) — keg-only, exposed by the stack\nexport PATH="%s:$PATH"\n' "$LIBPQ_BIN" >> "$HOME/.zshenv"
+    echo "  psql: PATH block added to .zshenv"
 else
     echo "  psql: PATH already present"
 fi

@@ -67,11 +67,11 @@ else
     echo "ℹ️ .zshrc: no managed block found"
 fi
 # libpq PATH block (managed, added by setup.sh step 12)
-if [ -f "$HOME/.zshrc" ] && grep -q "libpq (psql) — keg-only, exposed by the stack" "$HOME/.zshrc"; then
-    if [ "$DRY" = "1" ]; then echo "[dry] would remove the libpq PATH line from ~/.zshrc"
+if [ -f "$HOME/.zshenv" ] && grep -q "libpq (psql) — keg-only, exposed by the stack" "$HOME/.zshenv"; then
+    if [ "$DRY" = "1" ]; then echo "[dry] would remove the libpq PATH line from ~/.zshenv"
     else
-        /usr/bin/sed -i '' '/libpq (psql) — keg-only, exposed by the stack/,+1d' "$HOME/.zshrc"
-        echo "✅ .zshrc: libpq PATH line removed"
+        /usr/bin/sed -i '' '/libpq (psql) — keg-only, exposed by the stack/,+1d' "$HOME/.zshenv"
+        echo "✅ .zshenv: libpq PATH line removed"
     fi
 fi
 
