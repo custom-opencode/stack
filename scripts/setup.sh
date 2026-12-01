@@ -454,12 +454,10 @@ if command -v docker &>/dev/null && docker info &>/dev/null; then
     docker mcp catalog pull mcp/docker-mcp-catalog:latest >/dev/null 2>&1 || true
     if ! docker mcp profile show stack >/dev/null 2>&1; then
         docker mcp profile create --name stack --id stack >/dev/null 2>&1
-        docker mcp profile server add stack \
-            --server "catalog://mcp/docker-mcp-catalog:latest/playwright" >/dev/null 2>&1
         [ -f "$STACK_DIR/docker-mcp/postgres.yaml" ] && \
             docker mcp profile server add stack \
                 --server "file://$STACK_DIR/docker-mcp/postgres.yaml" >/dev/null 2>&1
-        echo "  Docker MCP profile 'stack': created (playwright, postgres)"
+        echo "  Docker MCP profile 'stack': created (postgres)"
     else
         echo "  Docker MCP profile 'stack': exists"
     fi

@@ -96,6 +96,5 @@
   "docker_mcp": {
     "profile": "stack",
     "servers": ["postgres"]
-  },
-  "playwright_browsers": "chromium"
+  },  "playwright_browsers": "chromium"
 }

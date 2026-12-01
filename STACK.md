@@ -23,7 +23,7 @@
 
 ## 3b. System tools (Docker, PostgreSQL, Playwright)
 
-- **Docker**: `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: playwright + postgres servers. Fresh machines get Docker Desktop via the cask in setup. Skill: `docker-workflows`.
+- **Docker**: `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: postgres server; browser automation is the dedicated `playwright` MCP. Docker Desktop is installed and updated by the stack via brew cask (user disables its own auto-update). Skill: `docker-workflows`.
 - **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 (brew libpq, PATH via managed .zshrc line); servers per project in docker-compose (`postgres:19`; image 18+ mounts the volume at `/var/lib/postgresql`). Skill: `postgres-workflows`.
 - **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`.
 - Java/Maven live outside the stack — the stack watches only what it installs.

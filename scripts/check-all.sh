@@ -185,7 +185,7 @@ else
     echo "❌ MCP or browsers missing"
 fi
 docker mcp profile show stack >/dev/null 2>&1 \
-    && echo "Docker MCP profile: ✅ 'stack' (playwright, postgres)" \
+    && echo "Docker MCP profile: ✅ 'stack' (postgres)" \
     || echo "Docker MCP profile: ⚠️ 'stack' missing (run setup.sh; needs Docker Desktop)"
 
 # Craft Apps (ArtCraft office suite)

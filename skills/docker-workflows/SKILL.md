@@ -37,10 +37,11 @@ docker compose down -v                     # stop + wipe volumes (destructive �
 
 ## Via MCP (docker-mcp)
 
-`tools.docker_mcp.*` exposes the catalog's dynamic tools (`mcp-find`, `mcp-exec`,
-`browser_*`). Use MCP for interactive catalog servers (playwright inside docker,
-postgres MCP Pro); use plain `docker compose` CLI for project stacks — it is
-more direct and stays visible in the transcript.
+`tools.docker_mcp.*` exposes the catalog's dynamic tools (`mcp-find`, `mcp-exec`)
+and the `postgres` server (Postgres MCP Pro). Browser automation lives in the
+dedicated `playwright` MCP — one browser stack per agent, no duplicates. For
+project stacks plain `docker compose` CLI is more direct and stays visible in
+the transcript.
 
 ## Housekeeping (run when disk usage grows)
 
