@@ -128,7 +128,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 - **Docker**: CLI + `docker compose` + `docker-mcp` MCP server (`docker mcp gateway run --profile stack`; needs the daemon up — `docker info` first, `open -a Docker` if not). Installed and updated by the stack via the brew cask `docker-desktop` (the user disables Docker's own auto-update so brew stays the single version owner)
 - Docker MCP profile `stack` (postgres server), created by setup.sh step 12; entry spec: `docker-mcp/postgres.yaml`
 - **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 from brew libpq (PATH exposed via a managed .zshrc block); servers run **per project** via docker-compose with `postgres:19`. Official image 18+ mounts the volume at `/var/lib/postgresql` (not `.../data` — the entrypoint refuses otherwise). Human GUI (pgAdmin/DBeaver) is the user's own, outside the stack
-- **Playwright**: `@playwright/mcp` npm (Code Mode: `tools.playwright.*` — browser_*), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright` for the human
+- **Playwright**: `@playwright/mcp` npm (Code Mode: `tools.playwright.*` — browser_*), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright` for the human. **Browser sessions launch only on the user's explicit request** ("открой браузер", "проверь сайт") — never proactively; headless by default, headed or CDP-shared on request
 - Skills: `docker-workflows`, `postgres-workflows` — state-first cycles, housekeeping, backup/restore rules
 
 ### Craft Apps (office documents, ArtCraft)
