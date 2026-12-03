@@ -7,6 +7,17 @@
 
 set -uo pipefail
 
+# Maintenance monopoly: only ONE update across all sessions at a time
+# (brew/npm locks are not reentrant; two parallel leads would corrupt state).
+LOCK="$HOME/.stack-maintenance.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+    echo "❌ Another maintenance run is active (lock: $LOCK, created: $(cat "$LOCK" 2>/dev/null || echo '?'))"
+    echo "   If a previous run crashed, remove the lock: rm -rf $LOCK"
+    exit 1
+fi
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+printf '%s\n' "$(date)" > "$LOCK"
+
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo "============================================"

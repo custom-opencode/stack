@@ -94,3 +94,10 @@ domain skill for the touched tool (each role carries its own skill kit).
 - Worktree sessions need the overlay wrapper (`worktree-overlay.sh`) — the
   lead is instructed to use it, but it is the one manual-feeling step left.
 - The migration checklist has not survived a real machine move yet.
+- The reviewer's CLEAN/FIX-REQUIRED gate is protocol-level (recorded verbatim
+  in `.department-state.md`), not tool-enforced — OpenCode has no code hook
+  for verdict enforcement. The permission layer (who may edit/launch what) IS
+  tool-enforced.
+- Stack config rollback: if a rendering change misbehaves everywhere at once,
+  roll the stack back and re-render: `git checkout <last-known-good-commit> &&
+  bash scripts/sync-agents.sh` — this restores all projects from that commit.
