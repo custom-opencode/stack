@@ -22,9 +22,9 @@ done
 ok "scripts ↔ docs cross-references"
 
 # 2. Counters match reality
-[ "$(ls -d "$STACK_DIR"/skills/*/ 2>/dev/null | wc -l | tr -d ' ')" -eq 11 ] || bad "expected 11 standalone skills in skills/"
+[ "$(ls -d "$STACK_DIR"/skills/*/ 2>/dev/null | wc -l | tr -d ' ')" -eq 12 ] || bad "expected 12 standalone skills in skills/"
 [ "$(grep -c '^[a-z]' "$STACK_DIR/aris-skills.txt")" -eq 14 ] || bad "expected 14 entries in aris-skills.txt"
-ok "hard counters (11 standalone skills, 14 ARIS)"
+ok "hard counters (12 standalone skills, 14 ARIS)"
 
 # 3. The numbers stated in AGENTS.template.md match the scripts' reality
 SETUP_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/setup.sh" | tail -1 | cut -d/ -f2)

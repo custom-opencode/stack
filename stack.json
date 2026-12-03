@@ -96,5 +96,10 @@
   "docker_mcp": {
     "profile": "stack",
     "servers": ["postgres"]
-  },  "playwright_browsers": "chromium"
+  },  "playwright_browsers": "chromium",
+  "agents": {
+    "dir": "agents",
+    "roles": ["lead", "implementer", "reviewer", "tester", "researcher"],
+    "comment": "AI department (OpenCode V2 agents). Generated into <project>/.opencode/agents/<name>.md by gen-opencode-config.sh ({{STACK}} placeholder substituted). 'lead' is primary-capable (select it per session); the rest are subagents. Models are inherited from the session unless 'model' is set here per role, e.g. \"model\": {\"lead\": \"provider/model#variant\"}."
+  }
 }

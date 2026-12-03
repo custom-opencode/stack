@@ -1,0 +1,63 @@
+# Skill: ai-team
+
+# AI Department Orchestration
+
+How to run a coordinated multi-agent department in this project (OpenCode V2
+official agents). The human is the Director; the primary agent is the Lead;
+role agents do the work.
+
+## The department
+
+Generated into `.opencode/agents/` by the stack (source: stack `agents/`,
+manifest `stack.json → agents`):
+
+| Agent | Mode | Role | Permission profile |
+|---|---|---|---|
+| `lead` | primary | Decomposes goals, delegates, verifies, reports | spawns: implementer, reviewer, tester, researcher, explore, general |
+| `implementer` | subagent | Writes code/edits for a given task | edits + shell |
+| `reviewer` | subagent | Adversarial read-only review, verdict CLEAN/FIX-REQUIRED | no edit, no shell, no subagents |
+| `tester` | subagent | Runs tests/linters/builds, reports evidence | shell only, no edit |
+| `researcher` | subagent | Docs/web research with citations | no edit, no subagents |
+| `explore`, `general` | built-in | Fast search / multi-step work | built-in defaults |
+
+Select `lead` as the session's primary agent (Tab / `/agents`); the session
+keeps its own model. Role models inherit the session unless overridden in the
+manifest (`agents.model`).
+
+## Orchestration loop (the Lead's default cycle)
+
+1. **Decompose** — break the Director's goal into tasks with acceptance
+   criteria; write them down (plan file), do not keep in memory.
+2. **Delegate** — launch the fitting subagent per task, several in one reply
+   when independent (they run in background and report when idle).
+3. **Isolate** — parallel edits that touch the same files → each implementer
+   gets its own worktree (`worktree_create`); the Lead merges.
+4. **Verify** — implementer → reviewer → tester loop until reviewer says
+   CLEAN and tester evidence is green. No "done" without evidence.
+5. **Report** — to the Director: verified facts / inferences / unknowns.
+
+## Patterns
+
+- **Research-before-build**: researcher first when knowledge < ~90% (APIs,
+  versions, prior art); reviewer re-checks citations.
+- **Worktree wave**: N independent tickets → N worktrees + N implementers →
+  tester on each → merge one by one, reviewer on the aggregate diff.
+- **Review loop cap**: max 3 implement↔review iterations before escalating to
+  the Director with the blocking finding — avoid burning context silently.
+- **Scheduled self-audit** (automation recipes, opt-in):
+  - daily `ecosystem-watch.sh` report (freshness/expiry),
+  - weekly self-improvement prompt: fetch `https://opencode.ai/docs/llms.txt`,
+    diff against the stack's used features, propose stack improvements,
+  - after each `update-all.sh`: `check-docs.sh` + `check-all.sh` must be ✅.
+
+## Rules
+
+- The Lead never edits files directly while orchestrating — delegate (keeps
+  the loop honest and the report verifiable).
+- Subagents are background by design: launch and continue; do not poll —
+  reports arrive automatically when a child goes idle.
+- Every handoff states the task, the acceptance criteria, and the working
+  directory (worktree if any). Vague task = vague result.
+- Role prompts live in the stack (`agents/*.md`) — improve them there via the
+  stack's own PR workflow; changes propagate to all projects on next
+  `sync-agents.sh`/regeneration. Config is watched live.

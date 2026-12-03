@@ -128,3 +128,18 @@ sed -i '' \
     "$TARGET/.opencode/opencode.json"
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"
+
+# ── AI department agents: copied from $STACK_DIR/agents/ (manifest 'agents.dir')
+# into the project's .opencode/agents/ with {{STACK}} substituted. Config is
+# watched live, so agent updates apply without a restart.
+AGENT_COUNT=0
+if [ -d "$STACK_DIR/agents" ]; then
+    mkdir -p "$TARGET/.opencode/agents"
+    for f in "$STACK_DIR"/agents/*.md; do
+        [ -f "$f" ] || continue
+        name=$(basename "$f" .md)
+        sed "s|{{STACK}}|$STACK_DIR|g" "$f" > "$TARGET/.opencode/agents/$name.md"
+        AGENT_COUNT=$((AGENT_COUNT + 1))
+    done
+    echo "  AI department: $AGENT_COUNT agents → $TARGET/.opencode/agents/"
+fi
