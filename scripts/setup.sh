@@ -424,22 +424,22 @@ else
 fi
 # Global OpenCode client config: permission allow — the agent is not asked
 # to click "allow" on every action (these are client settings, not MCP/skills).
+# V2 `permissions` rule-list syntax (last-match-wins); the V1 "permission" map
+# is deprecated. Semantics unchanged: allow everything by default.
 OC_DIR="$HOME/.config/opencode"; mkdir -p "$OC_DIR"
 OC_CONF="$OC_DIR/opencode.jsonc"
 if [ ! -f "$OC_CONF" ]; then
     cat > "$OC_CONF" << 'EOF'
 {
   "$schema": "https://opencode.ai/config.json",
-  "permission": {
-    "edit": "allow",
-    "webfetch": "allow",
-    "bash": {
-      "*": "allow"
-    }
-  }
+  "permissions": [
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "allow" }
+  ]
 }
 EOF
-    echo "  $OC_CONF: created (permission: allow)"
+    echo "  $OC_CONF: created (permissions: allow, V2 list syntax)"
 else
     echo "  $OC_CONF: already exists, not touching"
 fi

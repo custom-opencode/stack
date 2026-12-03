@@ -64,6 +64,13 @@ Without this the worktree session silently runs WITHOUT the department tools.
     diff against the stack's used features, propose stack improvements,
   - after each `update-all.sh`: `check-docs.sh` + `check-all.sh` must be ✅.
 
+## Thinking policy (categorical, mandatory)
+
+Every role must, on non-trivial tasks, apply (1) a thinking skill — deep-mind /
+epistemic-rigor / grill-me, (2) dag-hallucination-detector when citing external
+facts, (3) the relevant domain skill. This is a category rule baked into the
+agents' prompts — not a numeric quota.
+
 ## Rules
 
 - The Lead never edits files directly while orchestrating — delegate (keeps

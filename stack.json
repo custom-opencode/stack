@@ -103,7 +103,7 @@
     "model": {
       "lead": "opencode-go/glm-5.3-flash#high",
       "implementer": "opencode-go/glm-5.3-flash#high",
-      "reviewer": "opencode-go/glm-5.3-flash#high",
+      "reviewer": "opencode-go/muse-spark-1.3-contributor#xhigh",
       "tester": "opencode-go/glm-5.3-flash#high",
       "researcher": "opencode-go/longcat-2.5"
     },
