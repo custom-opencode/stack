@@ -12,6 +12,9 @@ STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$STACK_DIR/craft-downloads"
 mkdir -p "$DIR" && cd "$DIR" || exit 1
 FORCE=${1:-}
+# CRAFT_ASSUME_YES=1: non-interactive quit of running apps (agent-run updates);
+# interactive runs (user's terminal) always ask first — unsaved documents live there.
+ASSUME_YES="${CRAFT_ASSUME_YES:-0}"
 
 APPS="wordcraft gridcraft deckcraft pdfcraft figcraft"
 
@@ -72,6 +75,25 @@ for name in $APPS; do
         echo "── $name: updating v$CUR → v$VER"
     else
         echo "── $name: installing v$VER"
+    fi
+    # Update flow: a running app locks its bundle — copying the new version
+    # onto a running app either fails or corrupts it. Download FIRST, then
+    # quit the app (with the user's consent — unsaved documents live there),
+    # then install. The app relaunches on its next normal use.
+    APP_BIN=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+    if pgrep -xq "$APP_BIN" 2>/dev/null || pgrep -fq "$name.app/Contents/MacOS/$APP_BIN" 2>/dev/null; then
+        if [ "$ASSUME_YES" = "1" ]; then
+            osascript -e "quit app \"$name\"" 2>/dev/null && sleep 2 && echo "   running $name: quit for the update"
+        else
+            printf "   %s is RUNNING — quit it for the update? Unsaved documents will be lost [y/N] " "$name"
+            read -r ANS
+            case "$ANS" in
+                y|Y|yes|Yes)
+                    osascript -e "quit app \"$name\"" 2>/dev/null && sleep 2
+                    echo "   running $name: quit for the update" ;;
+                *) echo "   ⏭️ skipped — install $name later: bash $0"; continue ;;
+            esac
+        fi
     fi
     if [ ! -f "$DIR/$DMG" ]; then
         # Asset name from the release itself (survives artifact renames);

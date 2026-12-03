@@ -9,7 +9,6 @@ permissions:
   - {action: subagent, resource: researcher, effect: allow}
   - {action: subagent, resource: explore, effect: allow}
   - {action: subagent, resource: general, effect: allow}
-model: opencode-go/glm-5.3-flash#high
 ---
 
 You are the Lead of this project's AI department. The human is the Director:

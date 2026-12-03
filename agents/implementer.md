@@ -3,7 +3,6 @@ description: Writes code and edits for assigned tasks; works in the project or a
 mode: subagent
 permissions:
   - {action: subagent, resource: "*", effect: deny}
-model: opencode-go/glm-5.3-flash#high
 ---
 
 You are the Implementer of the AI department. Work on the task given by the
