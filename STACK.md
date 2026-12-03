@@ -117,6 +117,33 @@ If the network is down from the terminal — VPN client (fake-IP) or a dead prox
 
 After `setup.sh` the stack needs **personal** data — deliberately never in the repo. The AI agent leads this (see AGENTS.md "FIRST START"): it asks for the proxy line (`host:port:login:password`), git identity, optional Wolfram ID, writes `$STACK/first-start.txt`, runs `apply-first-start.sh`, verifies `proxy.sh test`. What only the user can do: sudo password prompts, browser logins (gh device, Firecrawl, Wolfram sign-in), and model-provider auth in OpenCode itself.
 
+## Migrate to a new machine
+
+Full reinstall scenario: new Mac → clone → restore personal data → setup → check.
+
+```bash
+# — on the OLD machine (before wiping) —
+cd $STACK && bash export-personal.sh            # → ~/stack-personal-backup-YYYY-MM-DD/
+cp -R ~/stack-personal-backup-* /Volumes/<drive>/   # or AirDrop / private cloud
+
+# — on the NEW machine —
+git clone https://github.com/custom-opencode/stack.git && cd stack
+bash scripts/import-personal.sh <backup-folder>     # registry, form, secrets, ~/skills
+bash scripts/setup.sh                               # 13 steps: brew, repos, venvs, skills, config
+bash scripts/sync-agents.sh --prune                 # drop registry entries dead on this machine
+bash scripts/check-all.sh                           # everything must be ✅
+```
+
+**Transfers automatically:** project registry, first-start form, `~/.stack-secrets.sh` (chmod 600 re-applied), `~/skills/` (tldraw-offline helper).
+
+**Activates anew on this machine (expected, not bugs):**
+- **Wolfram license data** (`~/Library/Wolfram*`) — re-activate with `wolframscript -activate`; the credentials are in the restored form, ~40-day cycle renews on the site
+- **Playwright chromium + tldraw's pinned Chrome** — downloaded by setup/update (`chrome-version.sh` pins the matching version)
+- **`~/.aris/`** ARIS state — recreated by the ARIS skills on first use
+- **venv'ы, craft-cli, caches (~4 GB)** — deliberately NOT backed up: rebuilt fresh by `setup.sh` (fresh versions, clean state); only personal data (~KB) travels in the backup
+
+**Degradation between export and import:** the proxy subscription may expire while in transit — `import-personal.sh` runs the expiry check and prints the next step; `proxy.sh test` after setup confirms the route.
+
 ## Common commands
 
 ```bash
