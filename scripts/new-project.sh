@@ -11,6 +11,14 @@ set -euo pipefail
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REGISTRY="$STACK_DIR/projects.txt"
 AGENTS_SRC="$STACK_DIR/AGENTS.md"
+# Render from the TEMPLATE, not the local file (audit N4): on a fresh clone the
+# local AGENTS.md is a thin bootstrap; the template always carries the full text.
+AGENTS_RENDER="$STACK_DIR/AGENTS.md"
+if [ -f "$STACK_DIR/AGENTS.template.md" ]; then
+    AGENTS_RENDER=$(mktemp)
+    sed "s|{{STACK}}|$STACK_DIR|g" "$STACK_DIR/AGENTS.template.md" > "$AGENTS_RENDER"
+    trap 'rm -f "$AGENTS_RENDER"' EXIT
+fi
 
 if [ $# -eq 0 ]; then
     echo "Usage: $0 <path>"
@@ -46,8 +54,8 @@ fi
 
 # Copy AGENTS.md if missing
 if [ ! -f "$PROJECT_DIR/AGENTS.md" ]; then
-    cp "$AGENTS_SRC" "$PROJECT_DIR/AGENTS.md"
-    echo "📄 AGENTS.md copied"
+    cp "$AGENTS_RENDER" "$PROJECT_DIR/AGENTS.md"
+    echo "📄 AGENTS.md copied (rendered from template)"
 else
     echo "📄 AGENTS.md already exists (sync updates the stack section)"
 fi

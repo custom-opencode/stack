@@ -58,6 +58,13 @@ Without this the worktree session silently runs WITHOUT the department tools.
   tester on each → merge one by one, reviewer on the aggregate diff.
 - **Review loop cap**: max 3 implement↔review iterations before escalating to
   the Director with the blocking finding — avoid burning context silently.
+- **Second opinion (high stakes)**: for architectural or irreversible verdicts,
+  run a SECOND reviewer round with a different emphasis (security-first, or
+  data/claims-first) before presenting; two independent non-CLEAN verdicts on
+  the same finding are decisive.
+- **Stop-gate**: verdicts are recorded verbatim in `.department-state.md`
+  (protocol-level gate — OpenCode has no code hook for verdict enforcement;
+  this is an honest limitation, not a solved problem).
 - **Scheduled self-audit** (automation recipes, opt-in):
   - daily `ecosystem-watch.sh` report (freshness/expiry),
   - weekly self-improvement prompt: fetch `https://opencode.ai/docs/llms.txt`,

@@ -8,7 +8,7 @@ FAIL=0
 bad() { echo "❌ $1"; FAIL=1; }
 ok()  { echo "✅ $1"; }
 
-DOCS=("$STACK_DIR/README.md" "$STACK_DIR/STACK.md" "$STACK_DIR/CONTRIBUTING.md" "$STACK_DIR/AGENTS.template.md")
+DOCS=("$STACK_DIR/README.md" "$STACK_DIR/STACK.md" "$STACK_DIR/CONTRIBUTING.md" "$STACK_DIR/AGENTS.template.md" "$STACK_DIR/GUIDE.md")
 
 # 1. Every script mentioned in the docs exists; every script is mentioned somewhere
 MENTIONED=$(grep -rho 'scripts/[a-z-]*\.sh' "${DOCS[@]}" 2>/dev/null | sort -u)
