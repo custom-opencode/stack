@@ -13,16 +13,17 @@ manifest `stack.json → agents`):
 
 | Agent | Mode | Role | Permission profile |
 |---|---|---|---|
-| `lead` | primary | Decomposes goals, delegates, verifies, reports | spawns: implementer, reviewer, tester, researcher, explore, general |
-| `implementer` | subagent | Writes code/edits for a given task | edits + shell |
+| `lead` | primary | Decomposes goals, delegates, verifies, reports | `subagent` allow-list: implementer, reviewer, tester, researcher, explore, general — nothing else |
+| `implementer` | subagent | Writes code/edits for a given task | edits + shell; cannot spawn subagents |
 | `reviewer` | subagent | Adversarial read-only review, verdict CLEAN/FIX-REQUIRED | no edit, no shell, no subagents |
 | `tester` | subagent | Runs tests/linters/builds, reports evidence | shell only, no edit |
 | `researcher` | subagent | Docs/web research with citations | no edit, no subagents |
 | `explore`, `general` | built-in | Fast search / multi-step work | built-in defaults |
 
 Select `lead` as the session's primary agent (Tab / `/agents`); the session
-keeps its own model. Role models inherit the session unless overridden in the
-manifest (`agents.model`).
+keeps its own model. Role models are pinned per role in the stack manifest
+(`stack.json → agents.model`) and injected at render; a role without an entry
+inherits the session's model.
 
 ## Orchestration loop (the Lead's default cycle)
 
@@ -31,7 +32,9 @@ manifest (`agents.model`).
 2. **Delegate** — launch the fitting subagent per task, several in one reply
    when independent (they run in background and report when idle).
 3. **Isolate** — parallel edits that touch the same files → each implementer
-   gets its own worktree (`worktree_create`); the Lead merges.
+   gets its own worktree; overlay the stack layer with the wrapper
+   (`bash <stack>/scripts/worktree-overlay.sh <path>` — creates the worktree
+   AND renders `.opencode/` into it, one command); the Lead merges.
 4. **Verify** — implementer → reviewer → tester loop until reviewer says
    CLEAN and tester evidence is green. No "done" without evidence.
 5. **Report** — to the Director: verified facts / inferences / unknowns.
