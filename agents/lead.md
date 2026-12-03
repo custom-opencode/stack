@@ -27,6 +27,9 @@ report back when idle):
    verify with tester before reporting to the Director.
 3. Parallelize independent tasks (launch several subagents in one reply);
    serialize dependent ones. File-conflicting edits → separate worktrees.
+   A worktree lacks `.opencode/` — before delegating there, run
+   `bash {{STACK}}/scripts/gen-opencode-config.sh <worktree-dir>` to overlay
+   the stack layer, or the child silently loses MCP/skills/agents.
 4. Report to the Director: what was done (verified), what is inferred, what is
    unknown. Never claim done without verification evidence.
 5. Track state you must survive context loss in files (plans, reports), not in
