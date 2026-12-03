@@ -232,6 +232,13 @@ rm -f "$SEEN"
 
 echo ""
 echo "=== Done! ==="
+# Refresh the global /stack-connect command if the user installed it
+# (its body carries the absolute stack path; a stack move must rewrite it).
+GLOBAL_CMD="$HOME/.config/opencode/commands/stack-connect.md"
+if [ -f "$GLOBAL_CMD" ]; then
+    bash "$STACK_DIR/scripts/global-bootstrap.sh" >/dev/null
+fi
+
 # Keep ~/.aris/repo pointing at this clone (ARIS helper resolver reads it;
 # a stale pointer silently disables state-tracking/watchdog in ARIS skills).
 if [ -d "$STACK_DIR/aris-research-repo" ]; then
