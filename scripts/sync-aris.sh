@@ -42,6 +42,26 @@ while IFS= read -r skill || [ -n "$skill" ]; do
 
     if [ -d "$ARIS_REPO/skills/$skill" ]; then
         rsync -a --delete "$ARIS_REPO/skills/$skill/" "$SKILLS_DIR/$skill/" 2>/dev/null
+        # Official dormant mode for skills that cannot run in this environment
+        # (no GPU / no external MCP): metadata.opencode/autoinvoke: false keeps
+        # the skill registered and explicitly loadable by ID, but the model
+        # will never pick it from the available list by accident.
+        case "$skill" in
+            run-experiment|experiment-queue|training-check|ablation-planner)
+                python3 - "$SKILLS_DIR/$skill/SKILL.md" << 'PYDORM' 2>/dev/null || true
+import sys, re
+p = sys.argv[1]
+s = open(p).read()
+if "opencode/autoinvoke" not in s:
+    if s.startswith("---"):
+        s = re.sub(r"^---\n", "---\nmetadata:\n  opencode/autoinvoke: false\n", s, count=1)
+    else:
+        s = "---\nmetadata:\n  opencode/autoinvoke: false\n---\n\n" + s
+    open(p, "w").write(s)
+    print(f"  {sys.argv[1].rsplit('/', 2)[-2]}: dormant (autoinvoke off)")
+PYDORM
+                ;;
+        esac
         # Local-only deployment: this stack has no external reviewer MCPs
         # (Codex/Oracle/manual). Upstream covers most skills with a note; append
         # one where it is missing so the agent never waits on a dead tool.

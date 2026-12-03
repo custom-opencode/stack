@@ -144,6 +144,12 @@ bash scripts/check-all.sh                           # everything must be ✅
 
 **Degradation between export and import:** the proxy subscription may expire while in transit — `import-personal.sh` runs the expiry check and prints the next step; `proxy.sh test` after setup confirms the route.
 
+## Global bootstrap (`/stack-connect`)
+
+The stack stays project-scoped; the ONLY global artifact is one slash-command installed by `bash scripts/global-bootstrap.sh` (`--remove` to uninstall): `/stack-connect` in ANY OpenCode session runs `new-project.sh` on the active folder (stack path baked in at generation; `sync-agents.sh` rewrites it on move). Then start a NEW session in that folder — the full layer (13 MCP, skills, AI department) loads on session start.
+
+**Dormant skills:** GPU/external-MCP ARIS skills (`run-experiment`, `experiment-queue`, `training-check`, `ablation-planner`) carry `metadata.opencode/autoinvoke: false` (injected by `sync-aris.sh`) — registered and explicitly loadable by ID, never auto-picked by the model.
+
 ## AI team (multi-agent)
 
 The stack ships an AI department (OpenCode V2 agents; source of truth: `stack.json → agents` + `agents/*.md`). `gen-opencode-config.sh`/`sync-agents.sh` render them into every attached project's `.opencode/agents/` (with `{{STACK}}` substituted); OpenCode watches config live — agent updates apply without a restart.
