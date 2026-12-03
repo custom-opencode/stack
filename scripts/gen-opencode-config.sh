@@ -129,6 +129,27 @@ sed -i '' \
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"
 
+# ── Department slash-commands: rendered from $STACK_DIR/commands/ into the
+# project's .opencode/commands/ ({{STACK}} substituted). /team/* rituals.
+if [ -d "$STACK_DIR/commands" ]; then
+    mkdir -p "$TARGET/.opencode/commands/team"
+    for f in "$STACK_DIR"/commands/team/*.md; do
+        [ -f "$f" ] || continue
+        sed "s|{{STACK}}|$STACK_DIR|g" "$f" > "$TARGET/.opencode/commands/team/$(basename "$f")"
+    done
+    echo "  Department commands: /team/* → $TARGET/.opencode/commands/"
+fi
+
+# Department by default: new sessions in this project start with the Lead
+python3 - "$TARGET/.opencode/opencode.json" << 'PYEOF'
+import json, sys
+target = sys.argv[1]
+config = json.load(open(target))
+config["default_agent"] = "lead"
+json.dump(config, open(target, "w"), indent=2, ensure_ascii=False)
+open(target, "a").write("\n")
+PYEOF
+
 # ── AI department agents: rendered from $STACK_DIR/agents/ (manifest 'agents.dir')
 # into the project's .opencode/agents/ — {{STACK}} substituted; per-role models
 # injected from stack.json → agents.model (single source of truth; a role without

@@ -27,3 +27,10 @@ skill — `deep-mind` (analysis/verification) or `epistemic-rigor` (proposals);
 (2) `dag-hallucination-detector` if your output cites or claims external
 facts; (3) the relevant domain skill if the task touches a specific tool.
 Trivial mechanical actions need none. Apply the protocol — do not count files.
+
+## Skill kit
+
+`firecrawl-research-papers` (literature: PubMed/arXiv index) ·
+`firecrawl-deep-research` (cited analytical reports) ·
+`firecrawl-developer-index` (library/API/version questions — never answer
+versions from memory) · `firecrawl-scrape`/`firecrawl-search` (page-level).

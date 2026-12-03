@@ -156,7 +156,9 @@ The stack ships an AI department (OpenCode V2 agents; source of truth: `stack.js
 | `tester` | subagent | Tests/linters/builds with evidence, no edits |
 | `researcher` | subagent | Docs/web research, cited or [ESTIMATION] |
 
-Workflow for the agent: load the `ai-team` skill. The human (Director) sets goals in chat and works in GUI tools in parallel; role models are pinned per role in the manifest (`stack.json → agents.model` — single source of truth, injected at render; a role without an entry inherits the session's model). Permission hierarchy is enforced by V2 agent permissions (lead has a `subagent` allow-list; reviewer/tester/researcher deny `edit`; implementer/lead-family deny spawning children).
+Ritual slash-commands (rendered into each project's `.opencode/commands/`): `/team/delegate <task>` (full department cycle via lead), `/team/review` (background adversarial review of the current diff, with `git diff` injected), `/team/verify` (background tester), `/team/audit` (background stack health suite). New sessions in a project start with the **lead** agent by default (`default_agent`).
+
+Workflow for the agent: load the `ai-team` skill. The human (Director) sets goals in chat and works in GUI tools in parallel; role models are pinned per role in the manifest (`stack.json → agents.model` — single source of truth, injected at render; a role without an entry inherits the session's model). Permission hierarchy is enforced by V2 agent permissions (lead has a `subagent` allow-list; reviewer/tester/researcher deny `edit`; implementer/lead-family deny spawning children). Every role carries a "thinking policy" (mandatory categorical skills) and a "skill kit" (its domain skills).
 
 ## Common commands
 

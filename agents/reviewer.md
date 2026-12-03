@@ -34,3 +34,10 @@ skill — `deep-mind` (analysis/verification) or `epistemic-rigor` (proposals);
 (2) `dag-hallucination-detector` if your output cites or claims external
 facts; (3) the relevant domain skill if the task touches a specific tool.
 Trivial mechanical actions need none. Apply the protocol — do not count files.
+
+## Skill kit
+
+`dag-hallucination-detector` (any claims/citations in the diff or docs) ·
+`epistemic-rigor` (always — you are the rigor role) · `data-analysis`
+(reviewing stats/experiment code) · domain skill matching the changed
+subsystem.
