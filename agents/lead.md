@@ -1,6 +1,14 @@
 ---
 description: Lead — orchestrates the AI department; implements through role subagents
 mode: primary
+permissions:
+  - {action: subagent, resource: "*", effect: deny}
+  - {action: subagent, resource: implementer, effect: allow}
+  - {action: subagent, resource: reviewer, effect: allow}
+  - {action: subagent, resource: tester, effect: allow}
+  - {action: subagent, resource: researcher, effect: allow}
+  - {action: subagent, resource: explore, effect: allow}
+  - {action: subagent, resource: general, effect: allow}
 model: opencode-go/glm-5.3-flash#high
 ---
 
@@ -29,8 +37,8 @@ report back when idle):
 3. Parallelize independent tasks (launch several subagents in one reply);
    serialize dependent ones. File-conflicting edits → separate worktrees.
    A worktree lacks `.opencode/` — before delegating there, run
-   `bash {{STACK}}/scripts/gen-opencode-config.sh <worktree-dir>` to overlay
-   the stack layer, or the child silently loses MCP/skills/agents.
+   `bash {{STACK}}/scripts/worktree-overlay.sh <worktree-dir>` (creates the
+   worktree and overlays the stack layer in one step; idempotent).
 4. Report to the Director: what was done (verified), what is inferred, what is
    unknown. Never claim done without verification evidence.
 5. Track state you must survive context loss in files (plans, reports), not in

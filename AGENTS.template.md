@@ -32,7 +32,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 4. Verify: `bash {{STACK}}/scripts/proxy.sh test` — must report a live proxy and a working GitHub API.
 5. **Install**: if `scripts/setup.sh` has not run yet (quick check: no `craft-cli/` or no `.opencode/opencode.json` in the stack folder), run `bash {{STACK}}/scripts/setup.sh` — it installs everything (13 steps; brew steps take minutes; macOS may ask for the password in the terminal). If the proxy was configured, export its env for the run: `source {{STACK}}/scripts/proxy.sh; export http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy no_proxy` (a fresh terminal or a restart of OpenCode picks this up automatically from `.zshrc`).
 6. **After setup — restart**: tell the user to restart OpenCode (and, if a long-lived terminal was used, to open a new one) so the generated config (MCP + skills) and the proxy env load. The agent may keep working in the current session and re-check MCP availability later.
-7. Craft Apps GUI: `bash {{STACK}}/scripts/craft-install.sh` (DMG installs; if macOS asks for the password, the user enters it in their terminal — you run the script and report).
+7. Craft Apps GUI: hdiutil is blocked inside the OpenCode sandbox — print the command `bash {{STACK}}/scripts/craft-install.sh` for the USER to run in their own terminal (it asks for the password there); you only verify the result afterwards.
 8. tldraw Desktop (GUI canvas, https://office.tldraw.com): installed automatically by the brew cask `tldraw` (setup step 1; auto-updates) — check `ls -d /Applications/tldraw*.app` (the app is named «tldraw office.app», NOT tldraw.app). If it is truly missing: `brew install --cask tldraw`. The `tldraw` MCP and the `tldraw-offline` skill work with it; the skill appears after the first app launch, then `consolidate-skills.sh`.
 9. Wolfram license: check `bash {{STACK}}/scripts/check-wolfram-license.sh`; if expired, try `wolframscript -activate` non-interactively with the WOLFRAM_ID/PASS from the form; if those are absent — the user signs in interactively in `wolframscript`.
 10. Firecrawl (optional): ask the user for the API key (firecrawl.dev → dashboard) and run it yourself: `firecrawl login -k <key>`; if the user prefers not to paste the key, run `firecrawl login --browser` — the command runs in your terminal, the user only confirms in the browser. Verify with `firecrawl --status`.
@@ -62,7 +62,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 
 | Script | Purpose |
 |:---:|:---:|
-| `setup.sh` | Clean-macOS install (12 steps, idempotent) |
+| `setup.sh` | Clean-macOS install (13 steps, idempotent) |
 | `update-all.sh` | Full update (15 steps) + expiry tracking |
 | `check-all.sh` | Health check (✅/❌ per component, incl. MCP modules) |
 | `check-docs.sh` | Doc-consistency check (counters, cross-references, assets) — run instead of hand-verifying docs |
@@ -71,6 +71,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `teardown.sh` | Uninstall everything the stack installed; keeps OpenCode itself |
 | `new-project.sh` | Attach the stack to any folder (AGENTS.md + `.opencode/opencode.json`) |
 | `detach-project.sh` | Detach (works even if the folder is already gone) |
+| `worktree-overlay.sh` | Create a git worktree AND overlay the stack layer into it in one command (idempotent) |
 | `export-personal.sh` | Collect personal files (registry, form, secrets) for backup/migration |
 | `import-personal.sh` | Restore personal files from an export backup on a new machine (+ expiry/registry diagnostics) |
 | `sync-agents.sh` | AGENTS.md + configs → all projects (`--prune` drops dead registry entries; rewrites paths if the stack moved) |
@@ -99,7 +100,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 - Run: `manim script.py SceneName` (GL: `manimgl script.py SceneName`); MCP server: `manim` (headless)
 
 ### ParaView
-- Auto-detected: `PVAPP=$(ls -d /Applications/ParaView-*.app | head -1)`; pvpython: `$PVAPP/Contents/bin/pvpython`; API: `paraview.simple`
+- Auto-detected: `PVAPP=$(ls -d /Applications/ParaView*.app | head -1)`; pvpython: `$PVAPP/Contents/bin/pvpython`; API: `paraview.simple`
 - MCP server: `ParaView`; env: `{{STACK}}/paraview-mcp-env`
 - **The MCP config launches `bash {{STACK}}/scripts/paraview-run.sh`** — the wrapper sets PYTHONPATH/DYLD_LIBRARY_PATH (incompatibilities between the app python and a venv) and auto-starts a headless pvserver on :11111 if none is running. So the MCP works out of the box, no GUI needed.
 - Screenshots with the GUI visible: open the GUI, File → Connect → localhost:11111, press P — then read `{{STACK}}/paraview-mcp/screenshots/`
@@ -129,7 +130,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 ### System tools (Docker, PostgreSQL, Playwright)
 - **Docker**: CLI + `docker compose` + `docker-mcp` MCP server (`docker mcp gateway run --profile stack`; needs the daemon up — `docker info` first, `open -a Docker` if not). Installed and updated by the stack via the brew cask `docker-desktop` (the user disables Docker's own auto-update so brew stays the single version owner)
 - Docker MCP profile `stack` (postgres server), created by setup.sh step 12; entry spec: `docker-mcp/postgres.yaml`
-- **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 from brew libpq (PATH exposed via a managed .zshrc block); servers run **per project** via docker-compose with `postgres:19`. Official image 18+ mounts the volume at `/var/lib/postgresql` (not `.../data` — the entrypoint refuses otherwise). Human GUI (pgAdmin/DBeaver) is the user's own, outside the stack
+- **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 from brew libpq (PATH exposed via a managed .zshenv line); servers run **per project** via docker-compose with `postgres:19`. Official image 18+ mounts the volume at `/var/lib/postgresql` (not `.../data` — the entrypoint refuses otherwise). Human GUI (pgAdmin/DBeaver) is the user's own, outside the stack
 - **Playwright**: `@playwright/mcp` npm (Code Mode: `tools.playwright.*` — browser_*), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright` for the human
 - Skills: `docker-workflows`, `postgres-workflows` — state-first cycles, housekeeping, backup/restore rules
 

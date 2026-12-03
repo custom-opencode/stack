@@ -35,17 +35,40 @@ grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "update-all
 grep -q "13 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 13 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 13"
 ok "docs counters match script reality ($SETUP_STEPS setup steps, $UPDATE_STEPS update steps, $MCP_COUNT MCP)"
 
-# 3b. The manifest is valid JSON and internally consistent
+# 3b. The manifest is valid JSON, internally consistent, and machine-parseable:
+# setup.sh/update-all.sh extract arrays with grep, so every list they read must
+# sit on ONE line (RK2: a pretty-reformatted manifest silently breaks them).
+# The check below runs the SAME extractions the parsers do.
 python3 - "$STACK_DIR/stack.json" << 'PYEOF' || FAIL=1
-import json, sys
-d = json.load(open(sys.argv[1]))
+import json, sys, os, re
+path = sys.argv[1]
+d = json.load(open(path))
 names = [m["name"] for m in d["mcp"]]
 assert len(names) == len(set(names)), f"duplicate MCP names: {names}"
 assert len(names) == 13, f"expected 13 MCP servers, got {len(names)}"
 assert d["opencode"]["brew"] == "anomalyco/tap/opencode-v2"
-print("manifest OK")
+# agent roles ↔ files on disk
+roles = d.get("agents", {}).get("roles", [])
+for r in roles:
+    assert os.path.isfile(os.path.join(os.path.dirname(path), "agents", r + ".md")), f"agent role '{r}' has no agents/{r}.md"
+ALLOWED_KEYS = {"description", "mode", "model", "permissions", "name", "hidden", "color", "disabled", "steps", "request"}
+for r in roles:
+    body = open(os.path.join(os.path.dirname(path), "agents", r + ".md")).read()
+    fm = body.split("---", 2)[1]
+    keys = {m.group(1) for m in re.finditer(r"^([a-z_]+):", fm, re.M)}
+    unknown = keys - ALLOWED_KEYS
+    assert not unknown, f"agents/{r}.md frontmatter has unknown keys: {unknown}"
+print("manifest OK (agents consistent)")
 PYEOF
-ok "stack.json manifest (13 MCP, official opencode tap, craft apps list)"
+# one-line arrays that the grep-based parsers require (same patterns, same
+# verdict: any empty extraction = the manifest was pretty-reformatted)
+if tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"formulae": \[[^]]*\]' \
+   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"vscode_extensions": \[[^]]*\]' \
+   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"craft_apps": \[[^]]*\]'; then
+    ok "stack.json manifest (13 MCP, official opencode tap, craft apps, agents, parser-safe format)"
+else
+    bad "stack.json lost the single-line array format required by setup.sh/update-all.sh parsers"
+fi
 
 # 4. Template integrity: placeholder + markers the render pipeline depends on
 grep -q '{{STACK}}' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md lost the {{STACK}} placeholder"
@@ -53,11 +76,16 @@ grep -q 'STACK:START' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md
 [ -f "$STACK_DIR/AGENTS.md" ] && head -3 "$STACK_DIR/AGENTS.md" | grep -qi 'bootstrap\|STACK:START' || bad "AGENTS.md is neither the bootstrap nor a render"
 ok "AGENTS template structure ({{STACK}}, STACK markers)"
 
-# 5. Assets referenced in README exist
+# 5. Assets referenced in README exist — but only those actually shipped in
+# git (R7: some are deliberately local-only and gitignored; a fresh clone has
+# no such file and that is correct, not an error)
 for a in $(grep -o 'assets/[a-zA-Z0-9_-]*\.[a-z0-9]*' "$STACK_DIR/README.md" | sort -u); do
+    if git -C "$STACK_DIR" check-ignore -q "$a" 2>/dev/null; then
+        continue
+    fi
     [ -f "$STACK_DIR/$a" ] || bad "README references missing asset: $a"
 done
-ok "README assets exist"
+ok "README assets (tracked ones exist)"
 
 # 6. .gitignore still covers the generated/personal paths
 for p in 'projects.txt' 'first-start.txt' 'skills-store' 'craft-cli' '.opencode' '.brew-pre-manifest.txt'; do

@@ -1,6 +1,8 @@
 ---
 description: Writes code and edits for assigned tasks; works in the project or a given worktree
 mode: subagent
+permissions:
+  - {action: subagent, resource: "*", effect: deny}
 model: opencode-go/glm-5.3-flash#high
 ---
 

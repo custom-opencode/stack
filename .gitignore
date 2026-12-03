@@ -40,6 +40,5 @@ craft-downloads/
 assets/
 
 # Scratch
-/painting.tldraw
 paraview-mcp/logs/
 .playwright-mcp/

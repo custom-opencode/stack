@@ -232,6 +232,13 @@ rm -f "$SEEN"
 
 echo ""
 echo "=== Done! ==="
+# Keep ~/.aris/repo pointing at this clone (ARIS helper resolver reads it;
+# a stale pointer silently disables state-tracking/watchdog in ARIS skills).
+if [ -d "$STACK_DIR/aris-research-repo" ]; then
+    mkdir -p "$HOME/.aris"
+    printf '%s\n' "$STACK_DIR/aris-research-repo" > "$HOME/.aris/repo"
+fi
+
 echo "  AGENTS.md synced: $SYNCED"
 echo "  AGENTS.md created: $CREATED"
 echo "  OpenCode configs generated: $CONFIGURED"
@@ -240,6 +247,6 @@ echo "  Not found (folder removed): $MISSING"
 # Restart hint (hidden by the --no-hint flag for update-all.sh)
 if [ "${1:-}" != "--no-hint" ]; then
     echo ""
-    echo "IMPORTANT: restart OpenCode to apply the changes!"
+    echo "Config is watched live — agents/MCP/skills reload automatically; if an already-open session shows stale state, run /reload or restart it."
     echo "  Quit all open OpenCode sessions and start again."
 fi

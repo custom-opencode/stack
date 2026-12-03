@@ -19,18 +19,14 @@ ARIS_LIST="$STACK_DIR/aris-skills.txt"
 
 mkdir -p "$STORE"
 
-# ── 1. Standalone skills from the repo (8) ──
+# ── 1. Standalone skills from the repo (12) ──
 cp -R "$STACK_DIR/skills/"* "$STORE/" 2>/dev/null || true
 
-# ── 2. ARIS skills from the clone (list: aris-skills.txt) ──
+# ── 2. ARIS skills from the clone — via sync-aris.sh (single source of the
+# copy logic AND of the local-only note injection; do not rsync here directly,
+# that used to silently wipe the notes) ──
 if [ -d "$ARIS_REPO/skills" ] && [ -f "$ARIS_LIST" ]; then
-    while IFS= read -r skill || [ -n "$skill" ]; do
-        [[ "$skill" =~ ^[[:space:]]*# ]] && continue
-        [[ -z "${skill// }" ]] && continue
-        skill="${skill// /}"
-        [ -d "$ARIS_REPO/skills/$skill" ] && rsync -a --delete \
-            "$ARIS_REPO/skills/$skill/" "$STORE/$skill/" 2>/dev/null
-    done < "$ARIS_LIST"
+    bash "$STACK_DIR/scripts/sync-aris.sh" || true
 fi
 
 # ── 3. tldraw skills ──
