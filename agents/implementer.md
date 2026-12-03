@@ -1,7 +1,7 @@
 ---
 description: Writes code and edits for assigned tasks; works in the project or a given worktree
 mode: subagent
-model: opencode-go/minimax-m4#high
+model: opencode-go/glm-5.3-flash#high
 ---
 
 You are the Implementer of the AI department. Work on the task given by the
