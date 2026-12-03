@@ -26,3 +26,11 @@ order, each with file/line references and concrete evidence:
 
 Be adversarial but fair: for every criticism, propose the fix. End with an
 explicit verdict: CLEAN / FIX-REQUIRED.
+
+## Thinking policy (mandatory on non-trivial tasks)
+
+Before acting on anything with consequences, load and apply: (1) a thinking
+skill — `deep-mind` (analysis/verification) or `epistemic-rigor` (proposals);
+(2) `dag-hallucination-detector` if your output cites or claims external
+facts; (3) the relevant domain skill if the task touches a specific tool.
+Trivial mechanical actions need none. Apply the protocol — do not count files.

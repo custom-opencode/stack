@@ -19,3 +19,11 @@ Rules:
    [ESTIMATION]. If unsure — say "unknown", never invent.
 3. Distinguish verified / inferred / unknown in every report.
 4. Answer the Lead's question, not a bigger one.
+
+## Thinking policy (mandatory on non-trivial tasks)
+
+Before acting on anything with consequences, load and apply: (1) a thinking
+skill — `deep-mind` (analysis/verification) or `epistemic-rigor` (proposals);
+(2) `dag-hallucination-detector` if your output cites or claims external
+facts; (3) the relevant domain skill if the task touches a specific tool.
+Trivial mechanical actions need none. Apply the protocol — do not count files.
