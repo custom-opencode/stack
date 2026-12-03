@@ -52,8 +52,9 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `first-start.template.txt` | First-start form template |
 | `projects.txt` | Project registry (personal, gitignored) |
 | `aris-skills.txt` | 14 ARIS skills |
-| `skills/` | 11 standalone skills (source) |
-| `skills-store/` | Runtime store of 63 skills (gitignored, generated) |
+| `agents/` | AI department source agents (lead/implementer/reviewer/tester/researcher) — rendered to projects by gen-opencode-config.sh; manifest: `stack.json → agents` |
+| `skills/` | 12 standalone skills (source, incl. ai-team orchestration) |
+| `skills-store/` | Runtime store of 64 skills (gitignored, generated) |
 | `craft-cli/`, `craft-downloads/` | Craft headless CLIs + DMG cache (gitignored) |
 | `paraview-mcp/ · manim-mcp/ · julia-mcp/ · tldraw-mcp/ · aris-research-repo/ · WolframLanguageForJupyter/` | Cloned external repos (gitignored) |
 
@@ -156,7 +157,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
   - manim server needs `PATH` with `manim-env/bin` (set in the generated config)
   - ParaView MCP only fully works with `pvserver --multi-clients --server-port=11111` running (see the workflow above) — without it the server starts but tools fail to connect; that is expected, not a bug
 - **Code diagnostics:** run linters/compilers/tests directly — `bash -n` (.sh), `python` (.py), `npm run build` (.ts), `julia` (.jl), `pdflatex` (.tex). Verify edits with a compiler before claiming success
-- Skills: 63 in `{{STACK}}/skills-store` (Firecrawl 37, ARIS 14, standalone 11, tldraw-offline 1 — the last one appears after the first tldraw Desktop launch, then `consolidate-skills.sh`)
+- Skills: 64 in `{{STACK}}/skills-store` (Firecrawl 37, ARIS 14, standalone 12, tldraw-offline 1 — the last one appears after the first tldraw Desktop launch, then `consolidate-skills.sh`)
 - ARIS runs local-only: external Codex/Oracle/manual-review MCPs are NOT available
 - Multi-round verification uses local OpenCode subagents; never call it independent cross-model review
 - For research claims, explicitly separate verified / inferred / unknown; a missing source is not confirmation

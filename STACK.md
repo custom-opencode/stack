@@ -74,7 +74,7 @@ Keys: `Cmd+P` file, `Cmd+Shift+P` command, `` Cmd+` `` terminal, `Cmd+Shift+F` s
 - tldraw MCP works with an in-memory document and `.tldr` files — it is NOT a live controller of an already-open desktop canvas. PNG/SVG export via `@kitschpatrol/tldraw-cli` — verify schema compatibility after CLI updates.
 - Manim MCP renders headless (community `manim`); ManimGL is not used by it.
 - Code diagnostics: run compilers/linters directly (`bash -n`, `python`, `npm run build`, `julia`, `pdflatex`).
-- Skills: 63 in `$STACK/skills-store` (Firecrawl 37, ARIS 14, standalone 11, tldraw-offline 1) — render-visual, data-analysis, craft-office, grill-me, deep-mind, epistemic-rigor, dag-hallucination-detector, aris-research-pipeline, firecrawl-*, tldraw-offline. Research pipeline is local-only (local subagents, not independent cross-model review).
+- Skills: 64 in `$STACK/skills-store` (Firecrawl 37, ARIS 14, standalone 12, tldraw-offline 1) — render-visual, data-analysis, craft-office, grill-me, deep-mind, epistemic-rigor, dag-hallucination-detector, aris-research-pipeline, firecrawl-*, tldraw-offline. Research pipeline is local-only (local subagents, not independent cross-model review).
 - render-visual Chromium check: `node $STACK/skills-store/render-visual/scripts/doctor.mjs` (with CHROME_PATH from Playwright cache).
 
 ## 8b. Craft Apps — office documents (ArtCraft)
@@ -143,6 +143,20 @@ bash scripts/check-all.sh                           # everything must be ✅
 - **venv'ы, craft-cli, caches (~4 GB)** — deliberately NOT backed up: rebuilt fresh by `setup.sh` (fresh versions, clean state); only personal data (~KB) travels in the backup
 
 **Degradation between export and import:** the proxy subscription may expire while in transit — `import-personal.sh` runs the expiry check and prints the next step; `proxy.sh test` after setup confirms the route.
+
+## AI team (multi-agent)
+
+The stack ships an AI department (OpenCode V2 agents; source of truth: `stack.json → agents` + `agents/*.md`). `gen-opencode-config.sh`/`sync-agents.sh` render them into every attached project's `.opencode/agents/` (with `{{STACK}}` substituted); OpenCode watches config live — agent updates apply without a restart.
+
+| Agent | Mode | Role |
+|---|---|---|
+| `lead` | primary | Orchestrates: decompose → delegate → verify → report |
+| `implementer` | subagent | Code/edits for assigned tasks |
+| `reviewer` | subagent | Read-only adversarial review (CLEAN / FIX-REQUIRED) |
+| `tester` | subagent | Tests/linters/builds with evidence, no edits |
+| `researcher` | subagent | Docs/web research, cited or [ESTIMATION] |
+
+Workflow for the agent: load the `ai-team` skill. The human (Director) sets goals in chat and works in GUI tools in parallel; every role model inherits the session unless overridden in the manifest (`agents.model`). Permission hierarchy is enforced by V2 agent permissions (`subagent` allow-lists; reviewer/tester/researcher deny `edit`).
 
 ## Common commands
 
