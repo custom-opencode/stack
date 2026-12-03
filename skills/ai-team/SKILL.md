@@ -36,6 +36,17 @@ manifest (`agents.model`).
    CLEAN and tester evidence is green. No "done" without evidence.
 5. **Report** — to the Director: verified facts / inferences / unknowns.
 
+## Stack layer in worktrees (important)
+
+A worktree is a DIFFERENT directory: the committed AGENTS.md is there, but
+`.opencode/` (MCP + skills + agents) is generated and gitignored — it does NOT
+appear in a fresh worktree. Before delegating work into a worktree, overlay
+the stack layer into it (idempotent, one command):
+
+    bash <stack>/scripts/gen-opencode-config.sh <worktree-dir>
+
+Without this the worktree session silently runs WITHOUT the department tools.
+
 ## Patterns
 
 - **Research-before-build**: researcher first when knowledge < ~90% (APIs,
