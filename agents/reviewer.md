@@ -1,6 +1,7 @@
 ---
 description: Read-only critic — correctness, regressions, security; findings in severity order
 mode: subagent
+model: opencode-go/gpt-6-luna#high
 permissions:
   - action: edit
     resource: "*"
