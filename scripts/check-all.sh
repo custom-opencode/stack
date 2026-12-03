@@ -108,19 +108,20 @@ else
     echo "❌ not found"
 fi
 
-# Stack VS Code extensions
+# Stack VS Code extensions — the list is read from the manifest (single source
+# of truth; setup.sh installs exactly this list, so check-all must check it)
 echo -n "VS Code ext: "
 if command -v code >/dev/null 2>&1; then
     VS_EXTS=$(code --list-extensions 2>/dev/null)
+    MANIFEST_EXTS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
     MISSING_EXT=""
-    for ext in tldraw-org.tldraw-vscode ms-python.python ms-toolsai.jupyter \
-               julialang.language-julia wolframresearch.wolfram james-yu.latex-workshop \
-               ms-azuretools.vscode-docker ms-vscode-remote.remote-containers \
-               ms-ossdata.vscode-pgsql ms-playwright.playwright; do
+    TOTAL_EXT=0
+    for ext in $MANIFEST_EXTS; do
+        TOTAL_EXT=$((TOTAL_EXT + 1))
         echo "$VS_EXTS" | grep -qix "$ext" || MISSING_EXT="$MISSING_EXT $ext"
     done
     if [ -z "$MISSING_EXT" ]; then
-        echo "✅ 10/10"
+        echo "✅ $TOTAL_EXT/$TOTAL_EXT"
     else
         echo "⚠️ missing:$MISSING_EXT"
     fi
@@ -214,9 +215,9 @@ if [ -d $STACK_DIR/skills-store ]; then
     if [ "$N" -ge 50 ] && [ "$GLOBAL" -eq 0 ]; then
         # tldraw-offline is installed by the tldraw Desktop app on its first
         # launch: on a fresh machine it is absent until then — not an error,
-        # but the user should know the 60th skill will appear later.
+        # but the user should know it will appear later.
         if [ ! -d $STACK_DIR/skills-store/tldraw-offline ]; then
-            echo "✅ $N skills (global dirs clean; the 60th — tldraw-offline — will appear after the first tldraw Desktop launch, then bash $STACK_DIR/scripts/consolidate-skills.sh)"
+            echo "✅ $N skills (global dirs clean; tldraw-offline will appear after the first tldraw Desktop launch, then bash $STACK_DIR/scripts/consolidate-skills.sh)"
         else
             echo "✅ $N skills (global dirs clean)"
         fi

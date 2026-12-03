@@ -130,7 +130,7 @@ else
 fi
 
 # Wolfram AgentTools (paclet) — immediately if Wolfram Engine is already installed;
-# otherwise it will be installed by update-all.sh (step 10) after manual Wolfram install.
+# otherwise it will be installed by update-all.sh (step 12) after manual Wolfram install.
 if command -v wolframscript &>/dev/null; then
     wolframscript -code 'PacletInstall["Wolfram/AgentTools"]' >/dev/null 2>&1 \
         && echo "  Wolfram AgentTools: installed" \

@@ -61,6 +61,41 @@ function searchPath() {
   return null
 }
 
+// Headless-tool caches: puppeteer's managed "Chrome for Testing" and the
+// Playwright chromium. These exist on machines where no system Chrome was ever
+// installed (common for automation-only setups), so search them after PATH.
+// Non-fatal: bad/absent cache dirs just yield no candidates.
+function searchCaches() {
+  const home = process.env.HOME || process.env.USERPROFILE || ''
+  if (!home) return null
+  const cacheGlobs = [
+    join(home, '.cache', 'puppeteer', 'chrome'),
+    join(home, 'Library', 'Caches', 'ms-playwright'),
+    join(home, '.cache', 'ms-playwright'),
+  ]
+  const inners = [
+    ['chrome-mac', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'],
+    ['chrome-mac-arm64', 'Google Chrome for Testing.app', 'Contents', 'MacOS', 'Google Chrome for Testing'],
+    ['chrome-win', 'chrome.exe'],
+    ['chrome-linux64', 'chrome'],
+  ]
+  for (const root of cacheGlobs) {
+    let versions = []
+    try {
+      versions = readdirSync(root).sort().reverse()
+    } catch {
+      continue
+    }
+    for (const version of versions) {
+      for (const parts of inners) {
+        const full = join(root, version, ...parts)
+        if (runnable(full)) return full
+      }
+    }
+  }
+  return null
+}
+
 /**
  * Locate a Chromium-based browser, or explain why there isn't one.
  *
@@ -81,7 +116,7 @@ export function findChrome({ required = true } = {}) {
     process.exit(1)
   }
 
-  const chrome = CANDIDATES.find(runnable) ?? searchPath()
+  const chrome = CANDIDATES.find(runnable) ?? searchPath() ?? searchCaches()
   if (!chrome) {
     if (!required) return null
     console.error(

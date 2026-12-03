@@ -62,13 +62,17 @@ names+=[c['name'] for c in d['brew']['casks']]
 names+=[c['name'] for c in d['brew'].get('casks_conditional',[])]
 print('|'.join(names))")
 BREW_OUTDATED=$(brew outdated --verbose 2>/dev/null | grep -E "$BREW_PKGS" || true)
-echo "$BREW_PKGS" | tr '|' '\n' | while read -r pkg; do
+# Use process substitution so the while-loop runs in THIS shell (RK5: a pipe
+# used to run it in a subshell, silently losing the STALE counter)
+while IFS= read -r pkg; do
+    [ -n "$pkg" ] || continue
     if echo "$BREW_OUTDATED" | grep -q "$pkg"; then
         echo "⬆️ brew: $pkg — $(echo "$BREW_OUTDATED" | grep "$pkg" | awk '{print $NF}')"
+        STALE=$((STALE+1))
     else
         echo "✅ brew: $pkg (current)"
     fi
-done | sed 's/^/   /'
+done < <(echo "$BREW_PKGS" | tr '|' '\n') | sed 's/^/   /'
 
 # ── Craft Apps (official releases: github.com/storytold/<app>)
 CRAFT_LIST=$(python3 -c "import json; print(' '.join(json.load(open('$MANIFEST'))['craft_apps']))")

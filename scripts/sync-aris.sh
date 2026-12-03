@@ -42,6 +42,20 @@ while IFS= read -r skill || [ -n "$skill" ]; do
 
     if [ -d "$ARIS_REPO/skills/$skill" ]; then
         rsync -a --delete "$ARIS_REPO/skills/$skill/" "$SKILLS_DIR/$skill/" 2>/dev/null
+        # Local-only deployment: this stack has no external reviewer MCPs
+        # (Codex/Oracle/manual). Upstream covers most skills with a note; append
+        # one where it is missing so the agent never waits on a dead tool.
+        if [ -f "$SKILLS_DIR/$skill/SKILL.md" ] && ! grep -q "REVIEW_UNAVAILABLE\|Local-only\|local-only" "$SKILLS_DIR/$skill/SKILL.md"; then
+            cat >> "$SKILLS_DIR/$skill/SKILL.md" << 'NOTE'
+
+> **Local-only deployment note (this stack):** the external reviewer MCPs
+> referenced here (Codex, Oracle, manual-review, Zotero/Obsidian) are NOT
+> installed. When a referenced tool is unavailable, print
+> `REVIEW_UNAVAILABLE` (or skip that source per the skill's own fallback
+> rules) and continue with the local subagent reviewer (agent `reviewer` in
+> `.opencode/agents/`) — never stall waiting for an external MCP.
+NOTE
+        fi
         SYNCED=$((SYNCED + 1))
     else
         echo "  $skill: not found in the ARIS repo — skipping"

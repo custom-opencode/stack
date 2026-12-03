@@ -6,7 +6,7 @@
 
 - Free developer license. CLI: `wolframscript -code '...'`. MCP server: `Wolfram` (computation via AgentTools). Jupyter kernel: `wolframlanguage15`.
 - The agent: writes `.wl` files, runs wolframscript, calls the MCP. You: run `wolframscript` interactively, view notebooks in the Wolfram desktop apps.
-- License: renews every ~40 days at https://www.wolfram.com/engine/. Check: `wolframscript -code 'Print[$LicenseExpirationDate]'`; expiry tracker: `bash $STACK/check-wolfram-license.sh`. License data lives in `~/Library/Wolfram*` and survives resets. Expired → renew on the site → `wolframscript -activate` (interactive; non-interactive if `~/.stack-wolfram.conf` has WOLFRAM_ID/PASS).
+- License: renews every ~40 days at https://www.wolfram.com/engine/. Check: `wolframscript -code 'Print[$LicenseExpirationDate]'`; expiry tracker: `bash $STACK/scripts/check-wolfram-license.sh`. License data lives in `~/Library/Wolfram*` and survives resets. Expired → renew on the site → `wolframscript -activate` (interactive; non-interactive if `~/.stack-wolfram.conf` has WOLFRAM_ID/PASS).
 - Packages: `wolframscript -code 'PacletInstall["PackageName"]'`. Docs: https://reference.wolfram.com/language/
 
 ## 2. Manim
@@ -24,7 +24,7 @@
 ## 3b. System tools (Docker, PostgreSQL, Playwright)
 
 - **Docker**: `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: postgres server; browser automation is the dedicated `playwright` MCP. Docker Desktop is installed and updated by the stack via brew cask (user disables its own auto-update). Skill: `docker-workflows`.
-- **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 (brew libpq, PATH via managed .zshrc line); servers per project in docker-compose (`postgres:19`; image 18+ mounts the volume at `/var/lib/postgresql`). Skill: `postgres-workflows`.
+- **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 (brew libpq, PATH via a managed .zshenv line); servers per project in docker-compose (`postgres:19`; image 18+ mounts the volume at `/var/lib/postgresql`). Skill: `postgres-workflows`.
 - **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`.
 - Java/Maven live outside the stack — the stack watches only what it installs.
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
@@ -105,10 +105,10 @@ Craft Apps update via `craft-install.sh` (GitHub releases are the source of trut
 Proxy (configured by the user in the first-start form, secrets in `~/.stack-secrets.sh`) is sourced in `.zshrc` (STACK_PROXY_*); local stack traffic (all MCP, localhost) goes direct (no_proxy).
 
 ```bash
-bash $STACK/proxy.sh status    # routes state
-bash $STACK/proxy.sh git on    # git → github via proxy (off = direct)
-bash $STACK/proxy.sh test      # live test + external IP
-bash $STACK/proxy.sh expiry    # subscription expiry
+bash $STACK/scripts/proxy.sh status    # routes state
+bash $STACK/scripts/proxy.sh git on    # git → github via proxy (off = direct)
+bash $STACK/scripts/proxy.sh test      # live test + external IP
+bash $STACK/scripts/proxy.sh expiry    # subscription expiry
 ```
 
 If the network is down from the terminal — VPN client (fake-IP) or a dead proxy: run `proxy.sh test` first, then check the VPN.
@@ -123,7 +123,7 @@ Full reinstall scenario: new Mac → clone → restore personal data → setup �
 
 ```bash
 # — on the OLD machine (before wiping) —
-cd $STACK && bash export-personal.sh            # → ~/stack-personal-backup-YYYY-MM-DD/
+cd $STACK && bash $STACK/scripts/export-personal.sh            # → ~/stack-personal-backup-YYYY-MM-DD/
 cp -R ~/stack-personal-backup-* /Volumes/<drive>/   # or AirDrop / private cloud
 
 # — on the NEW machine —
@@ -156,24 +156,25 @@ The stack ships an AI department (OpenCode V2 agents; source of truth: `stack.js
 | `tester` | subagent | Tests/linters/builds with evidence, no edits |
 | `researcher` | subagent | Docs/web research, cited or [ESTIMATION] |
 
-Workflow for the agent: load the `ai-team` skill. The human (Director) sets goals in chat and works in GUI tools in parallel; every role model inherits the session unless overridden in the manifest (`agents.model`). Permission hierarchy is enforced by V2 agent permissions (`subagent` allow-lists; reviewer/tester/researcher deny `edit`).
+Workflow for the agent: load the `ai-team` skill. The human (Director) sets goals in chat and works in GUI tools in parallel; role models are pinned per role in the manifest (`stack.json → agents.model` — single source of truth, injected at render; a role without an entry inherits the session's model). Permission hierarchy is enforced by V2 agent permissions (lead has a `subagent` allow-list; reviewer/tester/researcher deny `edit`; implementer/lead-family deny spawning children).
 
 ## Common commands
 
 ```bash
-cd $STACK && bash ecosystem-watch.sh # freshness/expiry report vs official upstreams (read-only)
-cd $STACK && bash update-all.sh      # update everything (15 steps, see below)
-cd $STACK && bash check-all.sh       # health check — everything must be ✅
+cd $STACK && bash scripts/ecosystem-watch.sh # freshness/expiry report vs official upstreams (read-only)
+cd $STACK && bash scripts/update-all.sh      # update everything (15 steps, see below)
+cd $STACK && bash scripts/check-all.sh       # health check — everything must be ✅
+bash scripts/worktree-overlay.sh <path>      # new worktree with the stack layer overlaid (run from any project folder)
 ```
 
 `update-all.sh` covers: Homebrew packages + cleanup · Apple CLT/system updates (sudo) · external MCP repos · tldraw-mcp build · Python venvs (manim/jupyter/paraview/julia) · npm global CLIs + Chrome for tldraw · VS Code extensions · skills (ARIS + standalone) · Julia packages · Wolfram paclets · Craft Apps versions + headless CLIs · projects sync · expiry report (proxy, Wolfram).
 
 ## Change rules (short)
 
-1. **Check**: `bash -n <script>.sh` + `bash $STACK/check-all.sh` (the agent does this automatically)
+1. **Check**: `bash -n <script>.sh` + `bash $STACK/scripts/check-all.sh` (the agent does this automatically)
 2. **Idempotency**: re-running any script must be safe — always
 3. **Secrets**: never in the repo — templates only; personal data in `~/.stack-secrets.sh` / `.zshrc` (chmod 600)
 4. **Path-agnostic**: scripts self-locate their root; no hardcoded `$HOME/stack` in code; project configs get absolute paths; `AGENTS.template.md` (with `{{STACK}}`) is the source, `AGENTS.md` is a committed bootstrap replaced by a generated local render
 5. **Consistent docs**: CLI/MCP/skills/step counters match across README, AGENTS.template.md, STACK.md
 6. **Manifest**: components are declared in `stack.json` (MCP servers — the OpenCode config is generated from it; brew/npm lists; craft apps). To add/remove a component, change the manifest and the relevant script together; `check-docs.sh` validates the manifest
-6. **One PR = one logical change**
+7. **One PR = one logical change**
