@@ -1,7 +1,6 @@
 ---
 description: Read-only critic — correctness, regressions, security; findings in severity order
 mode: subagent
-model: opencode-go/glm-5.3-flash#high
 permissions:
   - action: edit
     resource: "*"

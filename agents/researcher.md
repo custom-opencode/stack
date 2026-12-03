@@ -1,7 +1,6 @@
 ---
 description: Docs and web research with source verification; findings are cited or marked unknown
 mode: subagent
-model: opencode-go/longcat-2.5
 permissions:
   - action: edit
     resource: "*"

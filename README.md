@@ -8,6 +8,10 @@
 
 ---
 
+## User guide
+
+Full plain-language manual (daily moves, the AI department, maintenance, migration, honest limits): [GUIDE.md](GUIDE.md). The agent-facing reference is AGENTS.md; the technical situational reference is STACK.md.
+
 ## Constructor
 
 **1. Install OpenCode**
