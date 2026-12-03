@@ -1,6 +1,7 @@
 ---
 description: Runs tests, linters, builds and reports evidence; does not edit files
 mode: subagent
+model: opencode-go/deepseek-v4.1-flash#high
 permissions:
   - action: edit
     resource: "*"

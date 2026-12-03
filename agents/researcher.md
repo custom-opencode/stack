@@ -1,6 +1,7 @@
 ---
 description: Docs and web research with source verification; findings are cited or marked unknown
 mode: subagent
+model: opencode-go/kimi-k3.1-pro#high
 permissions:
   - action: edit
     resource: "*"
