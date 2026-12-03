@@ -53,6 +53,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `projects.txt` | Project registry (personal, gitignored) |
 | `aris-skills.txt` | 14 ARIS skills |
 | `agents/` | AI department source agents (lead/implementer/reviewer/tester/researcher) — rendered to projects by gen-opencode-config.sh; manifest: `stack.json → agents` |
+| `commands/` | Department ritual slash-commands (`/team/delegate|review|verify|audit`) — rendered to projects' `.opencode/commands/team/` |
 | `skills/` | 12 standalone skills (source, incl. ai-team orchestration) |
 | `skills-store/` | Runtime store of 64 skills (gitignored, generated) |
 | `craft-cli/`, `craft-downloads/` | Craft headless CLIs + DMG cache (gitignored) |
