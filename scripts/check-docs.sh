@@ -64,7 +64,9 @@ PYEOF
 # verdict: any empty extraction = the manifest was pretty-reformatted)
 if tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"formulae": \[[^]]*\]' \
    && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"vscode_extensions": \[[^]]*\]' \
-   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"craft_apps": \[[^]]*\]'; then
+   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"craft_apps": \[[^]]*\]' \
+   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"jupyter_env": \[[^]]*\]' \
+   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"paraview_trame_env": \[[^]]*\]'; then
     ok "stack.json manifest (16 MCP, official opencode tap, craft apps, agents, parser-safe format)"
 else
     bad "stack.json lost the single-line array format required by setup.sh/update-all.sh parsers"

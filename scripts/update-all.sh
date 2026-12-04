@@ -174,6 +174,13 @@ if [ -d "$STACK_DIR/julia-mcp-env" ]; then
 else
     echo "  julia-mcp-env: not found, skipping"
 fi
+if [ -d "$STACK_DIR/paraview-trame-env" ]; then
+    TRAME_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"paraview_trame_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+    "$STACK_DIR/paraview-trame-env/bin/pip" install --upgrade --quiet $TRAME_PKGS 2>/dev/null \
+        && echo "  paraview-trame-env: updated" || echo "  paraview-trame-env: ⚠️ update failed"
+else
+    echo "  paraview-trame-env: not found, skipping"
+fi
 echo ""
 
 # ═══════════════════════════════════════

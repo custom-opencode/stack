@@ -110,11 +110,11 @@ config = json.load(open(target))
 servers = {}
 for m in manifest["mcp"]:
     if "type" in m and m["type"] == "remote":
-        entry = {"type": "remote", "url": m["url"], "enabled": True, "timeout": m["timeout"]}
+        entry = {"type": "remote", "url": m["url"], "enabled": m.get("enabled", True), "timeout": m["timeout"]}
         if "headers" in m:
             entry["headers"] = m["headers"]
     else:
-        entry = {"type": "local", "command": m["command"], "enabled": True, "timeout": m["timeout"]}
+        entry = {"type": "local", "command": m["command"], "enabled": m.get("enabled", True), "timeout": m["timeout"]}
     if "environment" in m:
         entry["environment"] = m["environment"]
     servers[m["name"]] = entry
