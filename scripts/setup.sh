@@ -193,10 +193,11 @@ create_venv jupyter-env $JUPYTER_PKGS
 TRAME_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"paraview_trame_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
 if [ ! -d "$STACK_DIR/paraview-trame-env" ]; then
     python3.12 -m venv "$STACK_DIR/paraview-trame-env"
-    "$STACK_DIR/paraview-trame-env/bin/pip" install -q $TRAME_PKGS \
-        && echo "  paraview-trame-env ready (trame bridge; run: pvpython --venv $STACK_DIR/paraview-trame-env)" \
-        || echo "  paraview-trame-env: ⚠️ pip install failed"
 fi
+"$STACK_DIR/paraview-trame-env/bin/pip" install -q --upgrade pip 2>/dev/null || true
+"$STACK_DIR/paraview-trame-env/bin/pip" install -q $TRAME_PKGS \
+    && echo "  paraview-trame-env ready (trame bridge; run: pvpython --venv $STACK_DIR/paraview-trame-env)" \
+    || { echo "  paraview-trame-env: ⚠️ pip install failed — retry: \"$STACK_DIR/paraview-trame-env/bin/pip\" install $TRAME_PKGS"; rm -rf "$STACK_DIR/paraview-trame-env"; }
 
 # ParaView MCP venv
 if [ ! -d "$STACK_DIR/paraview-mcp-env" ]; then
