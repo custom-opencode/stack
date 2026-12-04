@@ -17,6 +17,7 @@ export default Plugin.define({
       "5. Stack maintenance scripts use ~/.stack-maintenance.lock — if locked, defer, never run in parallel.",
       "6. Worktrees lack .opencode/ — overlay first: bash <stack>/scripts/worktree-overlay.sh <worktree-dir>.",
       "7. Never fabricate: a missing source is not confirmation; label estimations.",
+      "8. GitHub routing: MCP (tools.github.*) for structured single ops; gh CLI/git for scripted multi-step flows. Never duplicate one op through both paths.",
     ].join("\n")
 
     await ctx.session.hook("context", (event) => {
