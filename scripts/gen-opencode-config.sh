@@ -150,9 +150,13 @@ OVERRIDABLE = {"command", "environment", "timeout"}
 sidecar = os.path.join(stack_dir, "stack.local.json")
 try:
     local = json.load(open(sidecar))
+    if not isinstance(local, dict):
+        local = {}   # wrong-shape sidecar (hand-edited): ignore, not crash generation
 except (FileNotFoundError, json.JSONDecodeError):
     local = {}
 for name, over in local.get("mcp", {}).items():
+    if not isinstance(over, dict):
+        continue
     for m in manifest["mcp"]:
         if m.get("name") == name:
             for k in OVERRIDABLE & set(over):
