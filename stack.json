@@ -41,7 +41,7 @@
 {"name": "memory", "comment": "official reference knowledge-graph memory; per-project persistent graph", "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
 "environment": {"MEMORY_FILE_PATH": "__TARGET__/memory.jsonl"},
 "timeout": 60000},
-{"name": "github", "type": "remote", "comment": "official GitHub MCP (remote, OAuth login once in /mcps); complements gh CLI — full nuclear GitHub control", "url": "https://api.githubcopilot.com/mcp/", "timeout": 120000}],
+{"name": "github", "comment": "official GitHub MCP (remote, static Bearer PAT via {env:GITHUB_TOKEN}; endpoint has no OAuth dynamic client registration)", "type": "remote", "url": "https://api.githubcopilot.com/mcp/", "timeout": 120000, "headers": {"Authorization": "Bearer {env:GITHUB_TOKEN}"}}],
 "vsix_extensions": [{"name": "bpmnkit.bpmnkit", "repo": "bpmnkit/bpmnkit", "tag": "vscode-v0.5.24", "asset": "bpmnkit-0.5.24.vsix"}],
 "craft_apps": ["wordcraft", "gridcraft", "deckcraft", "pdfcraft", "figcraft"],
 "craft_cli_fallback": {"wordcraft": "0.19.1", "gridcraft": "0.20.0", "deckcraft": "0.20.0", "pdfcraft": "0.23.0", "figcraft": "0.19.0"},
