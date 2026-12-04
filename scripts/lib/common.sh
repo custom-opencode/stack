@@ -66,14 +66,15 @@ stack_lock_release() {
 }
 
 # Highest-versioned .app from a glob list (ParaView-6.2.0.app vs ParaView.app).
-# sort -V is NOT guaranteed on every BSD/macOS sort — detect it; fall back to a
-# python3 dotted-numeric tuple sort; last resort: plain head -1 (reviewer R1).
+# PRIMARY: python3 — deterministic and handles names with spaces; sort -V is
+# only a fallback (python3 absent). In the sort -V branch, versionless names
+# (ParaView.app) are dropped when any versioned candidate exists — sort -V
+# ranks "ParaView.app" above "ParaView-6.9.app", which would diverge from the
+# python branch (reviewer R1, задача 2 итерация 2).
 stack_highest_version_app() { # $1 = newline-separated app paths
     local list="$1"
     [ -n "$list" ] || return 0
-    if printf '1.9\n1.10\n' | sort -V 2>/dev/null | head -1 | grep -q '^1\.9$'; then
-        printf '%s\n' "$list" | sort -V | tail -1
-    elif command -v python3 >/dev/null 2>&1; then
+    if python3 -c '' 2>/dev/null; then
         # Lines, never word-splitting: .app names may contain spaces (reviewer C1).
         # Version = first dotted numeric group in the BASE NAME ("ParaView-6.10
         # Test.app" → 6.10); spaces around it are irrelevant.
@@ -85,6 +86,11 @@ def key(s):
     m = re.search(r"\d+(?:\.\d+)+", name) or re.search(r"\d+", name)
     return [int(x) for x in m.group(0).split(".")] if m else []
 print(max(entries, key=key))'
+    elif printf '1.9\n1.10\n' | sort -V 2>/dev/null | head -1 | grep -q '^1\.9$'; then
+        local verced
+        verced=$(printf '%s\n' "$list" | grep -E '[0-9]')
+        if [ -n "$verced" ]; then list="$verced"; fi   # normalization, see comment above
+        printf '%s\n' "$list" | sort -V | tail -1
     else
         printf '%s\n' "$list" | head -1
     fi
