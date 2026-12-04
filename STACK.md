@@ -73,7 +73,7 @@ Keys: `Cmd+P` file, `Cmd+Shift+P` command, `` Cmd+` `` terminal, `Cmd+Shift+F` s
 | bpmnkit | BPMN/DMN/forms MCP (`bpmn-mcp`) |
 | playwright | Browser automation (chromium) |
 | docker-mcp | Docker MCP gateway, profile `stack` (postgres) |
-| serena | Semantic code navigation via LSP (compensates v2's dropped LSP) |
+| serena | Semantic code navigation via LSP (compensates v2's dropped LSP) — persistent `serena-mcp-env` venv (no `uvx`: cold uvx start ~58s broke the first /mcps connect) |
 | memory | Official reference knowledge-graph, per-project `memory.jsonl` |
 | github | Official GitHub MCP (remote, Bearer GH_STACK_TOKEN) — alongside gh CLI |
 

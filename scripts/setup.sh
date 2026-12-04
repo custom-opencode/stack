@@ -295,6 +295,23 @@ pip install $(manifest_list python.julia_mcp_env)
 deactivate
 echo "  julia-mcp-env ready"
 
+# Serena MCP venv: persistent install instead of `uvx` per session — cold uvx
+# start (~1 min: git clone via proxy + 79 packages) broke the first /mcps
+# connect (task E1-E3). NOT version-pinned: dev build from git; uv metadata
+# name is serena-agent, the CLI binary is `serena`. Idempotent: existing venv
+# with a working binary is left alone (update-all.sh refreshes it).
+if [ -x "$STACK_DIR/serena-mcp-env/bin/serena" ] \
+   && "$STACK_DIR/serena-mcp-env/bin/serena" --help >/dev/null 2>&1; then
+    echo "  serena-mcp-env: already installed"
+else
+    [ -d "$STACK_DIR/serena-mcp-env" ] || python3.12 -m venv "$STACK_DIR/serena-mcp-env"
+    if uv pip install --python "$STACK_DIR/serena-mcp-env/bin/python" "$(manifest_list python.serena_env)" >/dev/null 2>&1; then
+        echo "  serena-mcp-env ready (persistent venv, no uvx cold start)"
+    else
+        echo "  serena-mcp-env: ⚠️ install failed (proxy/network?) — retry: uv pip install --python $STACK_DIR/serena-mcp-env/bin/python \"serena-agent @ git+https://github.com/oraios/serena\""
+    fi
+fi
+
 # ═══════════════════════════════════════
 # 4. NODE.JS DEPENDENCIES
 # ═══════════════════════════════════════

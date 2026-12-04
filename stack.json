@@ -36,7 +36,7 @@
 "timeout": 120000},
 {"name": "docker-mcp", "command": ["docker", "mcp", "gateway", "run", "--profile", "stack"],
 "timeout": 120000},
-{"name": "serena", "comment": "semantic code navigation via LSP — compensates the LSP removed from OpenCode v2", "command": ["uvx", "--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--context", "ide-assistant", "--open-web-dashboard", "False"],
+{"name": "serena", "comment": "semantic code navigation via LSP — compensates the LSP removed from OpenCode v2. Runs from the persistent serena-mcp-env venv: the old uvx start cloned git + resolved 79 packages on EVERY session (cold ~58s) and broke the first /mcps connect. NOT version-pinned (dev build from git; updated by update-all.sh)", "command": ["__STACK__/serena-mcp-env/bin/serena", "start-mcp-server", "--context", "ide-assistant", "--enable-web-dashboard", "False"],
 "timeout": 300000},
 {"name": "memory", "comment": "official reference knowledge-graph memory; per-project persistent graph", "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
 "environment": {"MEMORY_FILE_PATH": "__TARGET__/memory.jsonl"},
@@ -54,7 +54,7 @@
 "model": {"lead": "opencode-go/glm-5.3-flash#low", "implementer": "opencode-go/glm-5.3-flash#low", "reviewer": "opencode-go/muse-spark-1.3-contributor#xhigh", "tester": "opencode-go/glm-5.3-flash#low", "researcher": "opencode-go/longcat-2.5"},
 "comment": "AI department (OpenCode V2 agents). Generated into <project>/.opencode/agents/<name>.md by gen-opencode-config.sh ({{STACK}} substituted; models injected from 'model' — the single source of truth; a role without a model inherits the session's). 'lead' is primary-capable (select it per session); the rest are subagents. Permission profiles live in the agents/*.md frontmatter."},
 "python": {"jupyter_env": ["jupyterlab", "numpy", "matplotlib", "pandas", "sympy", "plotly", "ipywidgets", "openpyxl", "markitdown", "pyvista"],
-"paraview_trame_env": ["trame", "trame-vtk", "trame-vuetify"],
+"serena_env": ["serena-agent @ git+https://github.com/oraios/serena"], "serena_env_comment": "NOT version-pinned: dev build from git (uv metadata name is serena-agent, CLI binary is serena); setup.sh installs into serena-mcp-env, update-all.sh re-resolves latest", "paraview_trame_env": ["trame", "trame-vtk", "trame-vuetify"],
 "comment": "package lists for the two venvs (setup.sh reads them; no hardcode). jupyter_env = the general analysis venv (pyvista adds mesh analysis + offscreen rendering). paraview_trame_env = venv for the official Kitware trame bridge — MUST be built with python3.12 (same minor as the ParaView bundle) and must NOT contain vtk (conflicts with the bundled one).", "manim_env": ["manim", "manimgl", "\"setuptools<81\"", "\"mcp[cli]<2\"", "\"anyio[asyncio]<5\""],
 "paraview_mcp_env": ["\"mcp[cli]<2\""],
 "julia_mcp_env": ["\"mcp[cli]<2\"", "\"anyio[asyncio]<5\""]}}

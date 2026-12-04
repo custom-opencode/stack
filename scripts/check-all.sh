@@ -260,11 +260,12 @@ else
 fi
 
 # New layers (serena / memory / trame / github token / policies)
-echo -n "Serena (uvx + LSP): "
-if command -v uv >/dev/null 2>&1 && [ -d "$STACK_DIR/agents" ]; then
-    echo "✅ uv $(uv --version 2>/dev/null | awk '{print $2}')"
+echo -n "Serena (persistent venv + LSP): "
+if [ -x "$STACK_DIR/serena-mcp-env/bin/serena" ] \
+   && "$STACK_DIR/serena-mcp-env/bin/serena" --help >/dev/null 2>&1; then
+    echo "✅ serena in serena-mcp-env (no uvx cold start)"
 else
-    echo "❌ uv missing (brew install uv)"
+    echo "❌ serena venv missing — run: bash $STACK_DIR/scripts/setup.sh"
 fi
 echo -n "Memory server (npx): "
 node -e "require.resolve && console.log('✅ node present')" >/dev/null 2>&1 && echo "✅ node present" || echo "❌ node missing"

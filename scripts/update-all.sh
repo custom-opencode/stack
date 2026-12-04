@@ -226,6 +226,19 @@ update_venv() {
 update_venv manim-env $(manifest_list python.manim_env)
 update_venv jupyter-env $(manifest_list python.jupyter_env)
 
+# Serena MCP venv: re-resolve latest from git (dev build, no version pin).
+# Not via update_venv's activate+pip — the install needs uv (same as setup.sh);
+# proxy env is exported by update-all.sh's setup stage at the top.
+if [ -x "$STACK_DIR/serena-mcp-env/bin/serena" ]; then
+    if uv pip install --upgrade --python "$STACK_DIR/serena-mcp-env/bin/python" "$(manifest_list python.serena_env)" >/dev/null 2>&1; then
+        echo "  serena-mcp-env: updated"
+    else
+        echo "  serena-mcp-env: ⚠️ update failed (proxy/network?)"
+    fi
+else
+    echo "  serena-mcp-env: not found, skipping"
+fi
+
 # ParaView MCP venv
 if [ -d "$STACK_DIR/paraview-mcp-env" ]; then
     source "$STACK_DIR/paraview-mcp-env/bin/activate"
