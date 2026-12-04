@@ -36,7 +36,7 @@
 "timeout": 120000},
 {"name": "docker-mcp", "command": ["docker", "mcp", "gateway", "run", "--profile", "stack"],
 "timeout": 120000},
-{"name": "serena", "comment": "semantic code navigation via LSP — compensates the LSP removed from OpenCode v2. Runs from the persistent serena-mcp-env venv: the old uvx start cloned git + resolved 79 packages on EVERY session (cold ~58s) and broke the first /mcps connect. NOT version-pinned (dev build from git; updated by update-all.sh)", "command": ["__STACK__/serena-mcp-env/bin/serena", "start-mcp-server", "--context", "ide-assistant", "--enable-web-dashboard", "False"],
+{"name": "serena", "comment": "semantic code navigation via LSP — compensates the LSP removed from OpenCode v2. Runs from the persistent serena-mcp-env venv: the old uvx start cloned git + resolved 79 packages on EVERY session (cold ~58s) and broke the first /mcps connect. NOT version-pinned (dev build from git; updated by update-all.sh)", "command": ["__STACK__/serena-mcp-env/bin/serena", "start-mcp-server", "--context", "claude-code", "--enable-web-dashboard", "False"],
 "timeout": 300000},
 {"name": "memory", "comment": "official reference knowledge-graph memory; per-project persistent graph", "command": ["npx", "-y", "@modelcontextprotocol/server-memory"],
 "environment": {"MEMORY_FILE_PATH": "__TARGET__/memory.jsonl"},

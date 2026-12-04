@@ -261,6 +261,9 @@ venv_row "$STACK_DIR/jupyter-env/bin/pip" jupyterlab "JupyterLab (jupyter-env)"
 # mcp is deliberately pinned <2 in the venvs (2.x renamed FastMCP) — report
 # the installed version only, a "stale" verdict here would be noise
 row "ℹ️" "mcp (paraview-mcp-env, julia-mcp-env)" "$("$STACK_DIR/paraview-mcp-env/bin/pip" show mcp 2>/dev/null | grep '^Version' | awk '{print $2}') pinned <2 by design"
+# serena-mcp-env installs the UNPINNED upstream serena-agent — its mcp 2.x
+# comes from the upstream dep, isolated in its own venv (no FastMCP breakage)
+row "ℹ️" "mcp (serena-mcp-env)" "$("$STACK_DIR/serena-mcp-env/bin/pip" show mcp 2>/dev/null | grep '^Version' | awk '{print $2}') unpinned by upstream (isolated venv)"
 
 # ── Trame bridge (pypi; the ParaView web-delivery venv) ──
 if [ -x "$STACK_DIR/paraview-trame-env/bin/pip" ]; then

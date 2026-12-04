@@ -69,10 +69,18 @@ PROXY_PASS_ENC="$(printf '%s' "$PROXY_PASS" | _stack_urlenc 2>/dev/null)"
 # python3 unavailable → fall back to raw creds (rare; macOS always has python3)
 [ -n "$PROXY_USER_ENC" ] || PROXY_USER_ENC="$PROXY_USER"
 [ -n "$PROXY_PASS_ENC" ] || PROXY_PASS_ENC="$PROXY_PASS"
-STACK_PROXY_HTTP="http://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_HTTP_PORT"
-STACK_PROXY_SOCKS="socks5://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_SOCKS_PORT"
+# URL is built ONLY with a full secret (B2/RK1): with an empty one the
+# unconditional build produced garbage "http://:@:50100". Consumers guard on
+# emptiness already (git on, test, gen-config's browser_proxy, gh.sh) — empty
+# values mean "no proxy, traffic goes direct".
+STACK_PROXY_HTTP="" STACK_PROXY_SOCKS=""
+if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then
+    STACK_PROXY_HTTP="http://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_HTTP_PORT"
+    STACK_PROXY_SOCKS="socks5://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_SOCKS_PORT"
+fi
 STACK_PROXY_EXPIRES="$PROXY_EXPIRES"
-unset PROXY_USER_ENC PROXY_PASS_ENC _stack_urlenc
+unset -f _stack_urlenc 2>/dev/null || true
+unset PROXY_USER_ENC PROXY_PASS_ENC
 
 _stack_proxy_export_env() {
     export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES

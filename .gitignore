@@ -32,6 +32,7 @@ jupyter-env/
 manim-env/
 paraview-mcp-env/
 serena-mcp-env/
+# .serena/ ignored except tracked .serena/project.yml (upstream serena convention)
 .serena/
 
 # Craft Apps: headless CLIs and DMG cache

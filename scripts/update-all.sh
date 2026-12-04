@@ -523,7 +523,7 @@ for repo in $(manifest_list craft_apps); do
     # Headless CLI: sync with the fresh release (installs/updates when
     # it differs from $LATEST)
     CLIBIN="$STACK_DIR/craft-cli/$repo-cli"
-    CLIVER="$LATEST"
+    CLIVER="$LATEST"  # offline (GitHub API failed) → skip; setup.sh fallback versions are for fresh installs only
     NEED_CLI=0
     [ ! -x "$CLIBIN" ] && NEED_CLI=1
     if [ -x "$CLIBIN" ] && [ -n "$CLIVER" ]; then

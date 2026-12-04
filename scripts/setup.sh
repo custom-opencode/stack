@@ -116,7 +116,6 @@ d = json.load(open('$STACK_DIR/stack.json'))['brew'].get('casks_conditional', []
 print('\n'.join(f\"{c['name']}|{c.get('when','')}\" for c in d))" 2>/dev/null)
 while IFS='|' read -r cask when; do
     [ -n "$cask" ] || continue
-    BIN=$(echo "$cask" | cut -d- -f1)   # visual-studio-code → visual? no: map by known names below
     # generic check: the condition mentions a CLI name; probe it
     CLI=$(echo "$when" | grep -o '[a-z][a-z-]* CLI' | head -1 | cut -d' ' -f1)
     [ -n "$CLI" ] && command -v "$CLI" &>/dev/null && { echo "  $cask: not needed ($when already satisfied)"; continue; }

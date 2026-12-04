@@ -102,7 +102,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 - Run: `manim script.py SceneName` (GL: `manimgl script.py SceneName`); MCP server: `manim` (headless)
 
 ### ParaView
-- Auto-detected: `PVAPP=$(ls -d /Applications/ParaView*.app | head -1)`; pvpython: `$PVAPP/Contents/bin/pvpython`; API: `paraview.simple`
+- Auto-detected: highest version wins via `stack_highest_version_app` (`scripts/lib/common.sh`; python primary, sort -V fallback, `head -1` only last resort); pvpython: `$PVAPP/Contents/bin/pvpython`; API: `paraview.simple`
 - MCP server: `ParaView`; env: `{{STACK}}/paraview-mcp-env`
 - **The MCP config launches `bash {{STACK}}/scripts/paraview-run.sh`** — the wrapper sets PYTHONPATH/DYLD_LIBRARY_PATH (incompatibilities between the app python and a venv) and auto-starts a headless pvserver on :11111 if none is running. So the MCP works out of the box, no GUI needed.
 - Screenshots with the GUI visible: open the GUI, File → Connect → localhost:11111, press P — then read `{{STACK}}/paraview-mcp/screenshots/`

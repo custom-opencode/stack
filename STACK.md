@@ -18,7 +18,7 @@
 
 ## 3. ParaView
 
-- GUI + pvpython. Auto-detect: `PVAPP=$(ls -d /Applications/ParaView-*.app | head -1)`. Python API: `paraview.simple`.
+- GUI + pvpython. Auto-detect: highest version wins via `stack_highest_version_app` (`scripts/lib/common.sh`; python primary, sort -V fallback, `head -1` only last resort). Python API: `paraview.simple`.
 - **MCP:** launched via `$STACK/scripts/paraview-run.sh` (referenced by the generated config) — sets PYTHONPATH/DYLD_LIBRARY_PATH and auto-starts a headless pvserver on :11111 if none is running. Works out of the box, no GUI needed.
 
 ## 3b. System tools (Docker, PostgreSQL, Playwright)

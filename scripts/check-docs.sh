@@ -46,6 +46,17 @@ MCP_COUNT=$(python3 -c "import json; print(len(json.load(open('$STACK_DIR/stack.
 grep -q "($SETUP_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "setup.sh really has $SETUP_STEPS steps — docs say otherwise"
 grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "update-all.sh really has $UPDATE_STEPS steps — docs say otherwise"
 grep -q "16 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 16 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 16"
+# rendered AGENTS.md must not lag behind the template (stale "15 steps" audit)
+grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.md" || bad "AGENTS.md stale — says old '$UPDATE_STEPS steps'? (re-render: bash scripts/sync-agents.sh)"
+# ParaView auto-detect docs must describe the version-sort helper (no stale head -1)
+for f in STACK.md AGENTS.template.md; do
+    if grep -q "ParaView\*" "$STACK_DIR/$f" || grep -q "ParaView-" "$STACK_DIR/$f"; then
+        grep -q "stack_highest_version_app" "$STACK_DIR/$f" || bad "$f ParaView detect docs are stale (no stack_highest_version_app)"
+        if grep "ParaView" "$STACK_DIR/$f" | grep -q "head -1" && ! grep "ParaView" "$STACK_DIR/$f" | grep -q "last resort"; then
+            bad "$f ParaView docs mention head -1 as the primary method"
+        fi
+    fi
+done
 ok "docs counters match script reality ($SETUP_STEPS setup steps, $UPDATE_STEPS update steps, $MCP_COUNT MCP)"
 
 # 3b. The manifest is valid JSON, internally consistent, and machine-parseable:
