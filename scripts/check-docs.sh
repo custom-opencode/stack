@@ -49,7 +49,7 @@ grep -q "16 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 16 ] || b
 # rendered AGENTS.md must not lag behind the template (stale "15 steps" audit)
 grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.md" || bad "AGENTS.md stale — says old '$UPDATE_STEPS steps'? (re-render: bash scripts/sync-agents.sh)"
 # ParaView auto-detect docs must describe the version-sort helper (no stale head -1)
-for f in STACK.md AGENTS.template.md; do
+for f in STACK.md AGENTS.template.md AGENTS.md; do
     if grep -q "ParaView\*" "$STACK_DIR/$f" || grep -q "ParaView-" "$STACK_DIR/$f"; then
         grep -q "stack_highest_version_app" "$STACK_DIR/$f" || bad "$f ParaView detect docs are stale (no stack_highest_version_app)"
         if grep "ParaView" "$STACK_DIR/$f" | grep -q "head -1" && ! grep "ParaView" "$STACK_DIR/$f" | grep -q "last resort"; then
