@@ -29,6 +29,7 @@
 - Java/Maven live outside the stack — the stack watches only what it installs.
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
 - Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
+- Direct scripting (alternative, no MCP): the agent may write `paraview.simple` scripts and run them via `pvpython`/`pvbatch` — official Kitware automation, fewer moving parts than the pvserver bridge. ParaView 6.2+ adds `pvpython -m paraview.envs` (uv-managed venvs). Use the MCP when you need visual feedback (viewport screenshots); direct scripts for batch/one-shot jobs.
 - MCP tools: load_data, create_source, create_isosurface, create_slice, toggle_volume_rendering, color_by, rotate_camera, reset_camera, plot_over_line, warp_by_vector, create_streamline, get_pipeline.
 - Env: `$STACK/paraview-mcp-env`. Update: `brew upgrade --cask paraview` + `pip install -U` in that env. Docs: https://docs.paraview.org/
 
