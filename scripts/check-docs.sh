@@ -58,6 +58,7 @@ for r in roles:
     keys = {m.group(1) for m in re.finditer(r"^([a-z_]+):", fm, re.M)}
     unknown = keys - ALLOWED_KEYS
     assert not unknown, f"agents/{r}.md frontmatter has unknown keys: {unknown}"
+    assert "mode" in keys, f"agents/{r}.md has no mode: — model injection depends on it (audit R5)"
 print("manifest OK (agents consistent)")
 PYEOF
 # manifest format: parsers are python-based now (manifest_list/_manifest_field),
@@ -70,6 +71,19 @@ grep -q '{{STACK}}' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md l
 grep -q 'STACK:START' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md lost STACK:START markers"
 [ -f "$STACK_DIR/AGENTS.md" ] && head -3 "$STACK_DIR/AGENTS.md" | grep -qi 'bootstrap\|STACK:START' || bad "AGENTS.md is neither the bootstrap nor a render"
 ok "AGENTS template structure ({{STACK}}, STACK markers)"
+
+# 3c. department-guard essentials stay in sync with the lead policy (audit nit)
+STACK_DIR="$STACK_DIR" python3 - <<'PYGD'
+import os
+import os as _os
+path = _os.path.join(_os.environ["STACK_DIR"], "stack.json")
+gd = _os.path.join(_os.path.dirname(_os.path.abspath(path)), "plugins", "department-guard", "index.ts")
+if os.path.isfile(gd):
+    gtxt = open(gd).read()
+    for phrase in ["decompose", "claim done without verification evidence", "MCP (tools.github.*)", "gh CLI/git"]:
+        assert phrase.lower() in gtxt.lower(), f"department-guard essentials drifted from lead policy: missing '{phrase}'"
+    print("department-guard in sync with lead policy")
+PYGD
 
 # 5. Assets referenced in README exist — but only those actually shipped in
 # git (R7: some are deliberately local-only and gitignored; a fresh clone has

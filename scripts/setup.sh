@@ -45,17 +45,18 @@ fi
 echo ">>> 1/13 Homebrew..."
 # Manifest of what was already installed before the stack — teardown.sh uses it
 # to uninstall ONLY what the stack added (brew leaves list, formulae + casks).
-if [ ! -f "$STACK_DIR/.brew-pre-manifest.txt" ]; then
-    if command -v brew &>/dev/null; then
-        { brew list --formula; echo "── casks:"; brew list --cask; } > "$STACK_DIR/.brew-pre-manifest.txt" 2>/dev/null
-        echo "  Pre-install manifest saved (.brew-pre-manifest.txt)"
-    fi
-fi
 if ! command -v brew &>/dev/null; then
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     # A fresh install is not on PATH yet (Apple Silicon: /opt/homebrew/bin)
     if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)";
     elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
+fi
+# Pre-install manifest AFTER brew is guaranteed present but BEFORE any install in
+# this run (audit A3: capturing it after install would mark stack packages as
+# "pre-stack" and teardown --deep would uninstall the stack's own formulas)
+if [ ! -f "$STACK_DIR/.brew-pre-manifest.txt" ]; then
+    { brew list --formula; echo "── casks:"; brew list --cask; } > "$STACK_DIR/.brew-pre-manifest.txt" 2>/dev/null
+    echo "  Pre-install manifest saved (.brew-pre-manifest.txt)"
 fi
 
 echo ">>> Homebrew packages..."
@@ -70,7 +71,7 @@ for k in sys.argv[2].split("."):
 print(" ".join(d))
 PYHELP
 }
-BREW_FORMULAE=$(_manifest_field formulae | tr '\n' ' ')
+BREW_FORMULAE=$(manifest_list brew.formulae)
 for p in $BREW_FORMULAE; do
     brew install "$p" >/dev/null 2>&1 && echo "  ✅ brew: $p" || echo "  ⚠️ brew: $p failed (renamed upstream?) — continue with the rest"
 done
@@ -160,6 +161,18 @@ fi
 
 # Wolfram AgentTools (paclet) — immediately if Wolfram Engine is already installed;
 # otherwise it will be installed by update-all.sh (step 12) after manual Wolfram install.
+if ! command -v wolframscript &>/dev/null; then
+    # audit A4: the cask does not symlink wolframscript onto PATH — if the app
+    # bundle exists, expose it explicitly so the paclet step can run
+    WS=$(ls -t /Applications/Wolfram*.app/Contents/MacOS/wolframscript \
+           /Applications/Wolfram*.app/Contents/Resources/Wolfram\ Player.app/Contents/MacOS/wolframscript \
+         2>/dev/null | head -1)
+    if [ -n "$WS" ] && [ -x "$WS" ]; then
+        BIN_DIR=$(dirname "$WS")
+        case ":$PATH:" in *":$BIN_DIR:"*) ;; *) export PATH="$BIN_DIR:$PATH";; esac
+        echo "  wolframscript exposed from bundle: $BIN_DIR"
+    fi
+fi
 if command -v wolframscript &>/dev/null; then
     wolframscript -code 'PacletInstall["Wolfram/AgentTools"]' >/dev/null 2>&1 \
         && echo "  Wolfram AgentTools: installed" \
@@ -239,7 +252,7 @@ if [ -f "$STACK_DIR/paraview-mcp/requirements.txt" ]; then
 else
     echo "  ⚠️ paraview-mcp/requirements.txt missing (upstream changed?) — re-clone"
 fi
-pip install "mcp[cli]<2" "anyio[asyncio]<5"
+pip install $(manifest_list python.paraview_mcp_env)
 deactivate
 echo "  paraview-mcp-env ready"
 # ParaView MCP patches (see AGENTS.md, «Known MCP fixes»):
@@ -264,7 +277,7 @@ if [ ! -d "$STACK_DIR/julia-mcp-env" ]; then
 fi
 source "$STACK_DIR/julia-mcp-env/bin/activate"
 pip install --upgrade pip
-pip install "mcp[cli]<2" "anyio[asyncio]<5"
+pip install $(manifest_list python.julia_mcp_env)
 deactivate
 echo "  julia-mcp-env ready"
 

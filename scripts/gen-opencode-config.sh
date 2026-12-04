@@ -120,8 +120,11 @@ for m in manifest["mcp"]:
     servers[m["name"]] = entry
 config["skills"] = [stack_dir + "/" + manifest["skills"].get("dir", "skills-store")]
 config["mcp"] = {"servers": servers}
-json.dump(config, open(target, "w"), indent=2, ensure_ascii=False)
-open(target, "a").write("\n")
+import os
+tmpf = target + ".tmp"
+json.dump(config, open(tmpf, "w"), indent=2, ensure_ascii=False)
+open(tmpf, "a").write("\n")
+os.replace(tmpf, target)   # atomic: a concurrent reader never sees a partial file
 PYEOF
 
 # Substitute the computed paths (quoted heredoc keeps {env:HOME} intact)
@@ -162,8 +165,11 @@ import json, sys
 target = sys.argv[1]
 config = json.load(open(target))
 config["default_agent"] = "lead"
-json.dump(config, open(target, "w"), indent=2, ensure_ascii=False)
-open(target, "a").write("\n")
+import os
+tmpf = target + ".tmp"
+json.dump(config, open(tmpf, "w"), indent=2, ensure_ascii=False)
+open(tmpf, "a").write("\n")
+os.replace(tmpf, target)   # atomic: a concurrent reader never sees a partial file
 PYEOF
 
 # ── AI department agents: rendered from $STACK_DIR/agents/ (manifest 'agents.dir')
@@ -203,11 +209,11 @@ for fname in sorted(os.listdir(src)):
     open(os.path.join(dst, fname), "w").write("\n".join(out) + "\n")
     count += 1
 print(f"  AI department: {count} agents → {dst}")
-    # prune rendered agents that no longer exist in the source (audit R6)
-    srcs = {f[:-3] for f in os.listdir(src) if f.endswith(".md")}
-    for f in os.listdir(dst):
-        if f.endswith(".md") and f[:-3] not in srcs:
-            os.remove(os.path.join(dst, f))
-            print(f"    pruned stale agent: {f}")
+# prune rendered agents that no longer exist in the source (audit R6)
+srcs = {f[:-3] for f in os.listdir(src) if f.endswith(".md")}
+for f in os.listdir(dst):
+    if f.endswith(".md") and f[:-3] not in srcs:
+        os.remove(os.path.join(dst, f))
+        print(f"    pruned stale agent: {f}")
 PYEOF
 fi
