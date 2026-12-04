@@ -97,12 +97,15 @@ echo ">>> 3/16 Brew casks (GUI apps)..."
 CASK_ROWS=$(python3 - "$STACK_DIR/stack.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1]))["brew"]
-rows = [f"{c['name']} {c['app_glob']} 0" for c in m.get("casks", [])]
-rows += [f"{c['name']} {c['app_glob']} 1" for c in m.get("casks_conditional", [])]
+# TAB separator: app_glob may contain spaces ("Visual Studio Code") — a
+# space-delimited read would truncate it (reviewer B1)
+rows = [f"{c['name']}\t{c['app_glob']}\t0" for c in m.get("casks", [])]
+rows += [f"{c['name']}\t{c['app_glob']}\t1" for c in m.get("casks_conditional", [])]
 print("\n".join(rows))
 PY
 )
-while read -r cask appdir cond; do
+[ -n "$CASK_ROWS" ] || echo "  ⚠️ cask list empty — manifest 'brew.casks' broken? (reviewer N2)"
+while IFS=$'\t' read -r cask appdir cond; do
     [ -n "$cask" ] && [ -n "$appdir" ] || continue
     if ! brew list --cask "$cask" >/dev/null 2>&1; then
         # Not cask-managed: only a conditional cask whose CLI is genuinely
@@ -115,6 +118,12 @@ m = re.search(r"([a-z][a-z-]*) CLI", c.get("when", ""))
 print(m.group(1) if m else "")
 PY
 )
+        # fail-closed: an unparseable 'when' must NOT turn into an unconditional
+        # install — skip with a warning (reviewer R2)
+        if [ "$cond" = "1" ] && [ -z "$cli" ]; then
+            echo "  $cask: ⚠️ unparseable 'when' condition — skipped (fix stack.json brew.casks_conditional)"
+            continue
+        fi
         if [ -n "$cli" ] && command -v "$cli" >/dev/null 2>&1; then
             echo "  $cask: CLI present — skipped (conditional)"
             continue
@@ -128,7 +137,7 @@ PY
     fi
     # Cask-managed: running app → skip (never kill the user's work silently)
     if pgrep -f "/Applications/$appdir" >/dev/null 2>&1; then
-        echo "  $cask: запущен, обновление пропущено (close the app and re-run update-all.sh)"
+        echo "  $cask: running — update skipped (close the app and re-run update-all.sh)"
         continue
     fi
     if brew upgrade --cask "$cask" >/dev/null 2>&1; then

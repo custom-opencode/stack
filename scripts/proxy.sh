@@ -60,9 +60,19 @@ PROXY_HTTP_PORT="${PROXY_HTTP_PORT:-50100}"
 PROXY_SOCKS_PORT="${PROXY_SOCKS_PORT:-50101}"
 
 STACK_PROXY_HOST="$PROXY_HOST"
-STACK_PROXY_HTTP="http://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_HTTP_PORT"
-STACK_PROXY_SOCKS="socks5://$PROXY_USER:$PROXY_PASS@$PROXY_HOST:$PROXY_SOCKS_PORT"
+# Credentials must be percent-encoded for URL authority (B2): special chars
+# (@ : / % # ?) in user/pass would otherwise break URL parsing. Encoding goes
+# through stdin — NOT argv, so the secret never shows in the process list.
+_stack_urlenc() { python3 -c 'import urllib.parse, sys; print(urllib.parse.quote(sys.stdin.read().rstrip("\n"), safe=""))'; }
+PROXY_USER_ENC="$(printf '%s' "$PROXY_USER" | _stack_urlenc 2>/dev/null)"
+PROXY_PASS_ENC="$(printf '%s' "$PROXY_PASS" | _stack_urlenc 2>/dev/null)"
+# python3 unavailable → fall back to raw creds (rare; macOS always has python3)
+[ -n "$PROXY_USER_ENC" ] || PROXY_USER_ENC="$PROXY_USER"
+[ -n "$PROXY_PASS_ENC" ] || PROXY_PASS_ENC="$PROXY_PASS"
+STACK_PROXY_HTTP="http://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_HTTP_PORT"
+STACK_PROXY_SOCKS="socks5://$PROXY_USER_ENC:$PROXY_PASS_ENC@$PROXY_HOST:$PROXY_SOCKS_PORT"
 STACK_PROXY_EXPIRES="$PROXY_EXPIRES"
+unset PROXY_USER_ENC PROXY_PASS_ENC _stack_urlenc
 
 _stack_proxy_export_env() {
     export STACK_PROXY_HOST STACK_PROXY_HTTP STACK_PROXY_SOCKS STACK_PROXY_EXPIRES
@@ -142,6 +152,12 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     git)
         case "${2:-on}" in
         on)
+            # Guard (R1): no proxy secret → never write a garbage
+            # "http://:@host" proxy into the user's git config
+            if [ -z "$PROXY_HOST" ] || [ -z "$PROXY_USER" ] || [ -z "$PROXY_PASS" ]; then
+                echo "proxy not configured — git direct (nothing to do)"
+                exit 0
+            fi
             git config --global http.https://github.com.proxy "$STACK_PROXY_HTTP"
             echo "git → github.com via proxy ($PROXY_HOST)" ;;
         off)
