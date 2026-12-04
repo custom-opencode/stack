@@ -19,7 +19,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
         # Whitelist: only known form keys are exported (a stray typo in the
         # personal form must not define an arbitrary variable via eval)
-        PROXY_HOST=*|PROXY_USER=*|PROXY_PASS=*|PROXY_EXPIRES=*|PROXY_HTTP_PORT=*|PROXY_SOCKS_PORT=*|GIT_NAME=*|GIT_EMAIL=*|WOLFRAM_ID=*|WOLFRAM_PASS=*|AGENT_SUDO=*|GITHUB_TOKEN=*) ;;
+        PROXY_HOST=*|PROXY_USER=*|PROXY_PASS=*|PROXY_EXPIRES=*|PROXY_HTTP_PORT=*|PROXY_SOCKS_PORT=*|GIT_NAME=*|GIT_EMAIL=*|WOLFRAM_ID=*|WOLFRAM_PASS=*|AGENT_SUDO=*|GITHUB_TOKEN=*|GITHUB_TOKEN_EXPIRES=*) ;;
         [A-Z_]*=*) echo "  ⚠️ unknown form key ignored: ${line%%=*}" ; continue ;;
         *) continue ;;
     esac
@@ -113,6 +113,16 @@ if [ -n "$GITHUB_TOKEN" ]; then
     echo "✅ GITHUB_TOKEN written (GitHub MCP)"
 elif [ ! -f "$SECRETS" ]; then
     echo "ℹ️ GITHUB_TOKEN not set (optional) — GitHub MCP will not connect"
+fi
+
+# GITHUB_TOKEN_EXPIRES (optional): tracked by ecosystem-watch.sh like PROXY_EXPIRES
+if [ -n "$GITHUB_TOKEN_EXPIRES" ]; then
+    mkdir -p "$(dirname "$SECRETS")"
+    [ -f "$SECRETS" ] || { touch "$SECRETS"; chmod 600 "$SECRETS"; }
+    sed -i '' '/^GITHUB_TOKEN_EXPIRES=/d' "$SECRETS"
+    printf 'GITHUB_TOKEN_EXPIRES="%s"\n' "$GITHUB_TOKEN_EXPIRES" >> "$SECRETS"
+    chmod 600 "$SECRETS"
+    echo "✅ GITHUB_TOKEN_EXPIRES written (expiry tracking)"
 fi
 
 # git identity
