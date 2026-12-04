@@ -34,7 +34,7 @@ folders; connecting a folder is one command.
 |---|---|---|---|
 | `lead` (default) | glm-5.3-flash#low | full | decompose → delegate → verify → report |
 | `implementer` | glm-5.3-flash#low | edits + shell | does the assigned task, in a worktree if parallel |
-| `reviewer` | muse-spark-1.3#xhigh (≠ implementer's family) | read-only | adversarial review, verdict CLEAN / FIX-REQUIRED |
+| `reviewer` | muse-spark-1.3-contributor#xhigh (≠ implementer's family) | read-only | adversarial review, verdict CLEAN / FIX-REQUIRED |
 | `tester` | glm-5.3-flash#low | shell only | runs tests/builds, reports evidence, never edits |
 | `researcher` | longcat-2.5 | read-only + web | docs/literature with citations or [ESTIMATION] |
 

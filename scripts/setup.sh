@@ -3,6 +3,18 @@ set -euo pipefail
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Network: if the first-start data exists, route downloads through the proxy
+# (the whole first-start flow exists BECAUSE the network needs it — audit A1)
+if [ -f "$HOME/.stack-secrets.sh" ]; then
+    # shellcheck disable=SC1091
+    source "$STACK_DIR/scripts/proxy.sh" || true
+    "$STACK_DIR/scripts/proxy.sh" git on >/dev/null 2>&1 || true
+fi
+
+
+
+
+
 echo "============================================"
 echo "  Stack installation"
 echo "============================================"
@@ -49,20 +61,28 @@ fi
 echo ">>> Homebrew packages..."
 # Package lists come from stack.json (the manifest is the single source of
 # truth; it is written in canonical single-line JSON — checked by check-docs.sh)
-_manifest_field() { # $1 = key; prints the array's string values, one per line
-    tr -d '\n' < "$STACK_DIR/stack.json" \
-        | grep -o "\"$1\": \[[^]]*\]" \
-        | grep -o '"[^"]*"' | sed '1d' | tr -d '"'
+manifest_list() { # $1 = dotted key path (e.g. brew.formulae, python.jupyter_env)
+    python3 - "$STACK_DIR/stack.json" "$1" <<PYHELP
+import json, sys
+d = json.load(open(sys.argv[1]))
+for k in sys.argv[2].split("."):
+    d = d[k]
+print(" ".join(d))
+PYHELP
 }
 BREW_FORMULAE=$(_manifest_field formulae | tr '\n' ' ')
-brew install $BREW_FORMULAE
+for p in $BREW_FORMULAE; do
+    brew install "$p" >/dev/null 2>&1 && echo "  ✅ brew: $p" || echo "  ⚠️ brew: $p failed (renamed upstream?) — continue with the rest"
+done
 
 # GUI applications and large packages — official brew casks (auto-updated by cask).
 # Guard: if an app was already installed manually (not via cask) — skip the cask,
 # to avoid two copies (e.g. ParaView-6.2.0-RC1.app + ParaView.app).
-echo ">>> Brew casks (GUI): $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"casks": \[[^]]*\]' | grep -o '"name": "[^"]*"' | cut -d'"' -f4 | tr '\n' ' ')..."
-CASKS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '{ "name": "[^"]*", "app_glob": "[^"]*" }' \
-    | sed 's/{ "name": "//; s/", "app_glob": "/ /; s/" }//')
+echo ">>> Brew casks (GUI): $(python3 -c "import json; print(' '.join(c['name'] for c in json.load(open('$STACK_DIR/stack.json'))['brew']['casks']))" 2>/dev/null)..."
+# python parse — format-agnostic (audit: grep pattern drifted from manifest and
+# silently skipped ALL casks on fresh install)
+CASKS=$(python3 -c "import json; print('\n'.join(f\"{c['name']} {c['app_glob']}\" for c in json.load(open('$STACK_DIR/stack.json'))['brew']['casks']))" 2>/dev/null)
+[ -n "$CASKS" ] || echo "  ⚠️ casks parse produced nothing — manifest 'casks' broken? (audit)"
 while IFS=' ' read -r cask appdir; do
     [ -n "$cask" ] && [ -n "$appdir" ] || continue
     if brew list --cask "$cask" &>/dev/null; then
@@ -76,16 +96,25 @@ while IFS=' ' read -r cask appdir; do
     fi
 done <<< "$CASKS"
 
-# VS Code: official cask if the `code` CLI is unavailable (needed for stack extensions)
-if ! command -v code &>/dev/null; then
-    if brew install --cask visual-studio-code >/dev/null 2>&1; then
-        echo "  visual-studio-code: ✅"
+# Conditional casks from the manifest (name + human 'when' condition → CLI check)
+COND_CASKS=$(python3 -c "
+import json
+d = json.load(open('$STACK_DIR/stack.json'))['brew'].get('casks_conditional', [])
+print('\n'.join(f\"{c['name']}|{c.get('when','')}\" for c in d))" 2>/dev/null)
+while IFS='|' read -r cask when; do
+    [ -n "$cask" ] || continue
+    BIN=$(echo "$cask" | cut -d- -f1)   # visual-studio-code → visual? no: map by known names below
+    # generic check: the condition mentions a CLI name; probe it
+    CLI=$(echo "$when" | grep -o '[a-z][a-z-]* CLI' | head -1 | cut -d' ' -f1)
+    [ -n "$CLI" ] && command -v "$CLI" &>/dev/null && { echo "  $cask: not needed ($when already satisfied)"; continue; }
+    if brew list --cask "$cask" &>/dev/null; then
+        echo "  $cask: already installed (cask)"
+    elif brew install --cask "$cask" >/dev/null 2>&1; then
+        echo "  $cask: ✅"
     else
-        echo "  visual-studio-code: ⚠️ install manually: brew install --cask visual-studio-code"
+        echo "  $cask: ⚠️ not installed — install manually: brew install --cask $cask"
     fi
-else
-    echo "  vscode: already installed"
-fi
+done <<< "$COND_CASKS"
 
 # OpenCode — official tap from the manifest (update-all.sh updates the same package)
 OC_TAP=$(tr -d '\n\t ' < "$STACK_DIR/stack.json" | grep -o '"opencode":{"brew":"[^"]*"' | sed 's/.*"brew":"//; s/"//')
@@ -182,9 +211,9 @@ create_venv() {
     echo "  $name ready"
 }
 
-create_venv manim-env manim manimgl "setuptools<81" "mcp[cli]<2" "anyio[asyncio]<5"
+create_venv manim-env $(manifest_list python.manim_env)
 # package lists come from the manifest (no hardcode)
-JUPYTER_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"jupyter_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+JUPYTER_PKGS=$(manifest_list python.jupyter_env)
 create_venv jupyter-env $JUPYTER_PKGS
 
 # ParaView trame bridge venv: official Kitware recipe — python3.12 (same minor
@@ -298,7 +327,7 @@ fi
 
 echo ">>> 7/13 Craft Apps CLI (headless, for the wordcraft/gridcraft/deckcraft/pdfcraft/figcraft MCP servers)..."
 mkdir -p "$STACK_DIR/craft-cli"
-CRAFT_REPOS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+CRAFT_REPOS=$(manifest_list craft_apps)
 # Fallback in case the GitHub API is unavailable (update-all.sh will
 # upgrade to the current versions itself later).
 CRAFT_FALLBACK=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_cli_fallback": {[^}]*}' | grep -o '"[a-z]*": "[^"]*"' | sed 's/"//g; s/: /=/' | tr '\n' ' ')
@@ -339,7 +368,7 @@ echo ">>> 8/13 VS Code extensions..."
 if command -v code &>/dev/null; then
     # Stack extensions: file viewing (.tldr, .ipynb, .tex, .wl, .jl, .py)
     # and language support. code --install-extension is idempotent.
-    VSCODE_EXTS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
+    VSCODE_EXTS=$(manifest_list vscode_extensions)
     for ext in $VSCODE_EXTS; do
         code --install-extension "$ext" --force >/dev/null 2>&1 \
             && echo "  $ext: ✅" \
@@ -427,8 +456,8 @@ if ! command -v gh >/dev/null 2>&1; then
     echo "  gh not found, skipping"
 elif ! gh auth status >/dev/null 2>&1; then
     echo "  gh not authenticated — starting login (once per machine)..."
-    gh auth login -h github.com -p ssh -s repo -s admin:org -s workflow -s admin:public_key -s delete_repo -s gist || \
-        echo "  ⚠️ login not completed — run later: gh auth login -s repo,admin:org,workflow,admin:public_key,delete_repo,gist"
+    gh auth login -h github.com -p ssh -s repo -s workflow -s read:org || \
+        echo "  ⚠️ login not completed — run later: gh auth login -s repo,workflow,read:org"
 elif ! gh auth status 2>&1 | grep -q "admin:org"; then
     echo "  token present but scopes incomplete — extending (device-flow)..."
     gh auth refresh -h github.com -s admin:org -s workflow || \

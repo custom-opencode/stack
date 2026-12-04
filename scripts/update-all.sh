@@ -10,15 +10,35 @@ set -uo pipefail
 # Maintenance monopoly: only ONE update across all sessions at a time
 # (brew/npm locks are not reentrant; two parallel leads would corrupt state).
 LOCK="$HOME/.stack-maintenance.lock"
-if ! mkdir "$LOCK" 2>/dev/null; then
-    echo "❌ Another maintenance run is active (lock: $LOCK, created: $(cat "$LOCK" 2>/dev/null || echo '?'))"
-    echo "   If a previous run crashed, remove the lock: rm -rf $LOCK"
-    exit 1
-fi
+trap 'exit 1' TERM INT HUP
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-printf '%s\n' "$(date)" > "$LOCK"
+if ! mkdir "$LOCK" 2>/dev/null; then
+    OLD_PID=$(cat "$LOCK" 2>/dev/null)
+    if [ -n "$OLD_PID" ] && ! kill -0 "$OLD_PID" 2>/dev/null; then
+        echo "⚠️ stale lock from dead PID $OLD_PID — removing"
+        rm -rf "$LOCK" && mkdir "$LOCK"
+    else
+        echo "❌ Another maintenance run is active (lock: $LOCK, pid: $OLD_PID) — wait or kill it"
+        exit 1
+    fi
+fi
+printf '%s\n' "$$" > "$LOCK"
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+manifest_list() { # $1 = dotted key path (e.g. brew.formulae, python.jupyter_env)
+    python3 - "$STACK_DIR/stack.json" "$1" <<PYHELP
+import json, sys
+d = json.load(open(sys.argv[1]))
+for k in sys.argv[2].split("."):
+    d = d[k]
+print(" ".join(d))
+PYHELP
+}
+
+# manifest_list KEY — read an array from stack.json via python (parser-safe:
+# no single-line constraint; grep-based extraction removed by design)
+
 
 echo "============================================"
 echo "  Stack update"
@@ -54,7 +74,7 @@ elif npm ls -g opencode-ai opencode >/dev/null 2>&1; then
 elif command -v opencode &>/dev/null; then
     OC_UPDATE="self"
 fi
-BREW_UPGRADE_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"formulae": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+BREW_UPGRADE_PKGS=$(manifest_list formulae)
 case "$OC_UPDATE" in
     brew) echo "  opencode: updating via brew"; BREW_UPGRADE_PKGS="$BREW_UPGRADE_PKGS $OC_BREW_NAME" ;;
     npm)  npm update -g opencode-ai opencode >/dev/null 2>&1 || echo "  opencode npm update: skipped" ;;
@@ -122,7 +142,7 @@ fi
 echo ""
 
 # ═══════════════════════════════════════
-# 6. PYTHON VENVS (4)
+# 6. PYTHON VENVS (5)
 # ═══════════════════════════════════════
 
 echo ">>> 6/15 Python venv..."
@@ -140,8 +160,8 @@ update_venv() {
     echo "  $name: updated"
 }
 
-update_venv manim-env manim manimgl
-update_venv jupyter-env jupyterlab numpy matplotlib pandas sympy plotly ipywidgets openpyxl markitdown
+update_venv manim-env manim manimgl "setuptools<81" "mcp[cli]<2" "anyio[asyncio]<5"
+update_venv jupyter-env $(manifest_list python.jupyter_env)
 
 # ParaView MCP venv
 if [ -d "$STACK_DIR/paraview-mcp-env" ]; then
@@ -188,9 +208,9 @@ echo ""
 # ═══════════════════════════════════════
 
 echo ">>> 7/15 npm global CLI..."
-NPM_GLOBALS="$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"tldraw_cli": "[^"]*"' | cut -d'"' -f4)"
+NPM_GLOBALS="$(manifest_list npm.global) $(python3 -c 'import json; print(json.load(open("$STACK_DIR/stack.json"))["npm"]["tldraw_cli"])')"
 NPM_GLOBALS=$(echo "$NPM_GLOBALS" | tr ' ' '\n' | grep . | sed 's/$/@latest/' | paste -sd ' ' -)
-npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
+cd "$STACK_DIR" && npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
 echo "  firecrawl-cli: $(firecrawl --version 2>/dev/null || echo 'not installed')"
 echo "  tldraw CLI: $(tldraw --version 2>/dev/null || echo 'not installed')"
 echo "  bpmnkit CLI: $(bpmnkit --version 2>/dev/null || echo 'not installed')"
@@ -297,6 +317,7 @@ juliaup update 2>/dev/null
 
 # Determine the new Julia version
 JULIA_VER=$(julia -e 'println(VERSION.major, ".", VERSION.minor)' 2>/dev/null)
+[ -n "$JULIA_VER" ] || JULIA_VER=$(juliaup default 2>/dev/null | grep -o '[0-9]\+\.[0-9]\+' | head -1)
 NEW_ENV="$HOME/.julia/environments/v$JULIA_VER"
 
 # Ensure the new environment exists: after juliaup update the
@@ -390,7 +411,7 @@ echo ""
 # Outdated GUI apps are updated via craft-install.sh; headless CLI is updated here.
 echo "  Craft Apps..."
 CRAFT_GUI_OUTDATED=0
-for repo in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_apps": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"'); do
+for repo in $(manifest_list craft_apps); do
     APP_NAME=""
     case "$repo" in
         wordcraft) APP_NAME="WordCraft" ;;

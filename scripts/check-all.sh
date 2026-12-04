@@ -252,6 +252,34 @@ else
     echo "❌ FastMCP $MCP_OK/$MCP_TOTAL venvs; ParaView patches: $PV_PATCHED/1 — re-run: bash $STACK_DIR/scripts/setup.sh"
 fi
 
+# New layers (serena / memory / trame / github token / policies)
+echo -n "Serena (uvx + LSP): "
+if command -v uv >/dev/null 2>&1 && [ -d "$STACK_DIR/agents" ]; then
+    echo "✅ uv $(uv --version 2>/dev/null | awk '{print $2}')"
+else
+    echo "❌ uv missing (brew install uv)"
+fi
+echo -n "Memory server (npx): "
+node -e "require.resolve && console.log('✅ node present')" >/dev/null 2>&1 && echo "✅ node present" || echo "❌ node missing"
+echo -n "Trame bridge venv: "
+"$STACK_DIR/paraview-trame-env/bin/python" -c "from trame.app import get_server; from trame.widgets import paraview" >/dev/null 2>&1 && echo "✅ trame importable" || echo "⚠️ trame venv broken — rerun setup"
+echo -n "GitHub token (GH_STACK_TOKEN): "
+GT=$(grep '^GH_STACK_TOKEN=' "$HOME/.stack-secrets.sh" 2>/dev/null | cut -d'"' -f2)
+if [ -n "$GT" ]; then
+    CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H "Authorization: Bearer $GT" https://api.github.com/user 2>/dev/null)
+    [ "$CODE" = "200" ] && echo "✅ token live (api 200)" || echo "⚠️ token responded $CODE — renew"
+else
+    echo "ℹ️ no GH_STACK_TOKEN (optional)"
+fi
+echo -n "Policies (irreversible-destruction hard-deny): "
+python3 -c "
+import json, sys
+c = json.load(open('$HOME/.config/opencode/opencode.jsonc'))
+pol = c.get('policies', [])
+assert any(p.get('action') == 'shell' and 'repo delete' in p.get('resource', '') for p in pol), 'missing'
+print('✅ present')" 2>/dev/null || echo "⚠️ policies missing in ~/.config/opencode/opencode.jsonc — rerun setup or restore"
+echo ""
+# Attached projects: every registered project must exist, and its generated
 # Attached projects: every registered project must exist, and its generated
 # OpenCode config must point to THIS stack (otherwise — stack moved/re-cloned,
 # or the project was detached and the registry entry is stale).
