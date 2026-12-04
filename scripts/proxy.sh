@@ -32,9 +32,9 @@ STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 PROXY_HOST="${PROXY_HOST:-}"
 
-# GITHUB_TOKEN (optional, from the form): exported for the GitHub MCP
-# ({env:GITHUB_TOKEN} in the generated config reads it from the server env)
-[ -n "${GITHUB_TOKEN:-}" ] && export GITHUB_TOKEN
+# GH_STACK_TOKEN (optional, from the form): exported for the GitHub MCP
+# ({env:GH_STACK_TOKEN} in the generated config reads it from the server env)
+[ -n "${GH_STACK_TOKEN:-}" ] && export GH_STACK_TOKEN
 
 PROXY_USER="${PROXY_USER:-}"
 PROXY_PASS="${PROXY_PASS:-}"

@@ -28,6 +28,6 @@ GIT_EMAIL=
 AGENT_SUDO=none
 # Optional: GitHub personal access token for the GitHub MCP (api.githubcopilot.com/mcp).
 # Classic token, scopes: repo, workflow, read:org. Leave empty to skip GitHub MCP.
-GITHUB_TOKEN=
-# Expiration date of GITHUB_TOKEN (YYYY-MM-DD) — tracked by ecosystem-watch.sh, warned <7 days.
-GITHUB_TOKEN_EXPIRES=
+GH_STACK_TOKEN=
+# Expiration date of GH_STACK_TOKEN (YYYY-MM-DD) — tracked by ecosystem-watch.sh, warned <7 days.
+GH_STACK_TOKEN_EXPIRES=
