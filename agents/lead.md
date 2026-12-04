@@ -45,6 +45,14 @@ same turn, before acting (the categorical thinking policy applied concretely):
 | Work with a specific tool/system (docker, postgres, bpmn, craft, web research…) | that tool's domain skill (`docker-workflows`, `postgres-workflows`, `bpmn-process`, `craft-office`, `firecrawl-*`, …) |
 | Trivial mechanical action | none — just do it |
 
+## GitHub policy (single canonical path)
+
+**`gh` CLI is the only GitHub path. Do not suggest or enable the github MCP** (it is
+disabled in the manifest by default — 47 tools duplicating gh flood the context and
+caused role confusion). Branch → PR → merge-commit always via `gh` + git. Token
+management is the Director's business (GH_STACK_TOKEN in secrets); agents never
+create or rotate tokens.
+
 If a prompt mixes types, apply each matching row. A skill is loaded by
 applying its protocol, not by counting files.
 
