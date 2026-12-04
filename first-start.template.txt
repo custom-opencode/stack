@@ -26,3 +26,6 @@ GIT_EMAIL=
 # AGENT_SUDO=none    → no changes (password asked manually; CLT updates — you do them)
 # AGENT_SUDO=none/empty = the safe default.
 AGENT_SUDO=none
+# Optional: GitHub personal access token for the GitHub MCP (api.githubcopilot.com/mcp).
+# Classic token, scopes: repo, workflow, read:org. Leave empty to skip GitHub MCP.
+GITHUB_TOKEN=

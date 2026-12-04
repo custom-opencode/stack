@@ -19,7 +19,7 @@ while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
         # Whitelist: only known form keys are exported (a stray typo in the
         # personal form must not define an arbitrary variable via eval)
-        PROXY_HOST=*|PROXY_USER=*|PROXY_PASS=*|PROXY_EXPIRES=*|PROXY_HTTP_PORT=*|PROXY_SOCKS_PORT=*|GIT_NAME=*|GIT_EMAIL=*|WOLFRAM_ID=*|WOLFRAM_PASS=*|AGENT_SUDO=*) ;;
+        PROXY_HOST=*|PROXY_USER=*|PROXY_PASS=*|PROXY_EXPIRES=*|PROXY_HTTP_PORT=*|PROXY_SOCKS_PORT=*|GIT_NAME=*|GIT_EMAIL=*|WOLFRAM_ID=*|WOLFRAM_PASS=*|AGENT_SUDO=*|GITHUB_TOKEN=*) ;;
         [A-Z_]*=*) echo "  ⚠️ unknown form key ignored: ${line%%=*}" ; continue ;;
         *) continue ;;
     esac
@@ -100,6 +100,19 @@ PROXY_SOCKS_PORT="$PROXY_SOCKS_PORT"
 EOF
 chmod 600 "$SECRETS"
 echo "✅ $SECRETS written (600)"
+fi
+
+# GITHUB_TOKEN (optional): merged into the secrets file independently of the
+# proxy block; an empty form field keeps an existing token (golden rule)
+if [ -n "$GITHUB_TOKEN" ]; then
+    mkdir -p "$(dirname "$SECRETS")"
+    [ -f "$SECRETS" ] || { touch "$SECRETS"; chmod 600 "$SECRETS"; }
+    sed -i '' '/^GITHUB_TOKEN=/d' "$SECRETS"
+    printf 'GITHUB_TOKEN="%s"\n' "$GITHUB_TOKEN" >> "$SECRETS"
+    chmod 600 "$SECRETS"
+    echo "✅ GITHUB_TOKEN written (GitHub MCP)"
+elif [ ! -f "$SECRETS" ]; then
+    echo "ℹ️ GITHUB_TOKEN not set (optional) — GitHub MCP will not connect"
 fi
 
 # git identity
