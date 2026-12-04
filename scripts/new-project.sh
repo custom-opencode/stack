@@ -89,6 +89,11 @@ if [ "$ALREADY_REGISTERED" = true ]; then
     echo "📋 Project already registered"
 else
     echo "$PROJECT_DIR" >> "$REGISTRY"
+    # audit B4: concurrent runs could double-append — dedup in place
+    if [ "$(sort "$REGISTRY" | uniq -d | wc -l | tr -d ' ')" -gt 0 ]; then
+        sort -u "$REGISTRY" > "$REGISTRY.tmp" && mv "$REGISTRY.tmp" "$REGISTRY"
+        echo "  ℹ️ registry dedup applied (concurrent attach raced)"
+    fi
     echo "📋 Project registered in projects.txt"
 fi
 

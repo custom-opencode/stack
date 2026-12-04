@@ -36,10 +36,6 @@ print(" ".join(d))
 PYHELP
 }
 
-# manifest_list KEY — read an array from stack.json via python (parser-safe:
-# no single-line constraint; grep-based extraction removed by design)
-
-
 echo "============================================"
 echo "  Stack update"
 echo "============================================"
@@ -74,7 +70,7 @@ elif npm ls -g opencode-ai opencode >/dev/null 2>&1; then
 elif command -v opencode &>/dev/null; then
     OC_UPDATE="self"
 fi
-BREW_UPGRADE_PKGS=$(manifest_list formulae)
+BREW_UPGRADE_PKGS=$(manifest_list brew.formulae)
 case "$OC_UPDATE" in
     brew) echo "  opencode: updating via brew"; BREW_UPGRADE_PKGS="$BREW_UPGRADE_PKGS $OC_BREW_NAME" ;;
     npm)  npm update -g opencode-ai opencode >/dev/null 2>&1 || echo "  opencode npm update: skipped" ;;
@@ -160,7 +156,7 @@ update_venv() {
     echo "  $name: updated"
 }
 
-update_venv manim-env manim manimgl "setuptools<81" "mcp[cli]<2" "anyio[asyncio]<5"
+update_venv manim-env $(manifest_list python.manim_env)
 update_venv jupyter-env $(manifest_list python.jupyter_env)
 
 # ParaView MCP venv
@@ -168,7 +164,7 @@ if [ -d "$STACK_DIR/paraview-mcp-env" ]; then
     source "$STACK_DIR/paraview-mcp-env/bin/activate"
     pip install --upgrade --quiet -r "$STACK_DIR/paraview-mcp/requirements.txt" 2>/dev/null \
         || echo "  ⚠️ requirements.txt missing/failed (upstream changed?) — re-clone paraview-mcp"
-    pip install --quiet "mcp[cli]<2" "anyio[asyncio]<5" 2>/dev/null
+    pip install --quiet $(manifest_list python.paraview_mcp_env) 2>/dev/null
     deactivate
     # Re-apply ParaView MCP patches (git pull restores upstream code)
     sed -i '' 's/FastMCP("ParaView", system_prompt=default_prompt)/FastMCP("ParaView", instructions=default_prompt)/' \
@@ -188,7 +184,7 @@ fi
 if [ -d "$STACK_DIR/julia-mcp-env" ]; then
     source "$STACK_DIR/julia-mcp-env/bin/activate"
     # the <2 pin is mandatory: mcp 2.x renamed FastMCP and breaks the server
-    pip install --upgrade --quiet "mcp[cli]<2" "anyio[asyncio]<5" 2>/dev/null
+    pip install --upgrade --quiet $(manifest_list python.julia_mcp_env) 2>/dev/null
     deactivate
     echo "  julia-mcp-env: updated"
 else

@@ -248,6 +248,20 @@ venv_row "$STACK_DIR/jupyter-env/bin/pip" jupyterlab "JupyterLab (jupyter-env)"
 # the installed version only, a "stale" verdict here would be noise
 row "ℹ️" "mcp (paraview-mcp-env, julia-mcp-env)" "$("$STACK_DIR/paraview-mcp-env/bin/pip" show mcp 2>/dev/null | grep '^Version' | awk '{print $2}') pinned <2 by design"
 
+# ── Trame bridge (pypi; the ParaView web-delivery venv) ──
+if [ -x "$STACK_DIR/paraview-trame-env/bin/pip" ]; then
+    TR_CUR=$("$STACK_DIR/paraview-trame-env/bin/pip" show trame 2>/dev/null | grep '^Version' | awk '{print $2}')
+    TR_LATEST=$(curl -s --max-time 20 https://pypi.org/pypi/trame/json | python3 -c "import json,sys; print(json.load(sys.stdin)['info']['version'])" 2>/dev/null)
+    if [ -n "$TR_CUR" ] && [ -n "$TR_LATEST" ]; then
+        if [ "$TR_CUR" = "$TR_LATEST" ]; then
+            row "✅" "Trame" "$TR_CUR (pypi: current)"
+        else
+            row "⬆️" "Trame" "$TR_CUR → $TR_LATEST"
+            STALE=$((STALE+1))
+        fi
+    fi
+fi
+
 # ── Julia
 JL_CUR=$(julia --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
 JL_LATEST=$(curl -s --max-time 20 https://julialang-s3.julialang.org/bin/versions.json | python3 -c "

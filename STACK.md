@@ -57,7 +57,7 @@
 
 ## 7. VS Code
 
-Extensions installed: Jupyter, Python, Julia, LaTeX Workshop, Wolfram Language. Config: `~/Library/Application Support/Code/User/settings.json`.
+Extensions: 10 stack extensions (full list: `stack.json → vscode_extensions`; includes Jupyter, Python, Julia, LaTeX, Wolfram, Docker, Playwright). Config: `~/Library/Application Support/Code/User/settings.json`.
 Keys: `Cmd+P` file, `Cmd+Shift+P` command, `` Cmd+` `` terminal, `Cmd+Shift+F` search, `Ctrl+G` line, `Alt+↑/↓` move line, `Cmd+/` comment.
 
 ## 8. OpenCode + MCP servers (16)
