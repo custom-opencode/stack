@@ -43,4 +43,4 @@ The agent installs everything (proxy optional — without it the stack works on 
 
 ## Destructor
 
-Say it in chat, e.g. **"Tear down the stack"** — the agent runs `bash scripts/teardown.sh` (add `--dry` to audit first, `--deep` to also remove brew packages the stack installed). It removes only what the stack installed, confirms each step with you, and never touches OpenCode itself, the stack repo, or anything you had before.
+Say it in chat, e.g. **"Tear down the stack"** — the agent runs `bash scripts/teardown.sh` (add `--dry` to audit first, `--deep` to also remove brew packages and casks the stack installed — including conditional ones and stack apps left in /Applications un-managed by brew). It removes only what the stack installed, confirms each step with you, and never touches OpenCode itself, the stack repo, or anything you had before.

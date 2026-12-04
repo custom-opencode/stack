@@ -48,7 +48,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `README.md` | Human documentation |
 | `STACK.md` | Full tool reference (keybinds, examples) |
 | `scripts/` | All stack scripts (setup, update, check, teardown, projects, proxy, …) |
-| `.brew-pre-manifest.txt` | Pre-install snapshot of brew packages — teardown `--deep` uses it to know what the user had before; never delete it |
+| `.brew-pre-manifest.txt` | Pre-install snapshot of brew packages — teardown `--deep` uses it to know what the user had before; never delete it. Corrected 2026-12-04 by the Director's decision: mactex was stack-installed (a past teardown cycle misaccounted it). `--deep` also uninstalls ALL stack casks (incl. conditional ones — docker-desktop, visual-studio-code) and offers removal of stack apps left in /Applications un-managed by brew (manual leftovers of broken teardowns) |
 | `first-start.template.txt` | First-start form template |
 | `projects.txt` | Project registry (personal, gitignored) |
 | `aris-skills.txt` | 14 ARIS skills |

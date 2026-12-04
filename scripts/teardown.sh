@@ -216,7 +216,13 @@ if [ "$DEEP" = "1" ]; then
         echo "   Skipping brew uninstall (use 'brew list' manually if needed)."
     else
         FORMULAE=$(python3 -c "import json; print(' '.join(json.load(open('$STACK_DIR/stack.json'))['brew']['formulae']))" 2>/dev/null)
-        CASKS=$(python3 -c "import json; print(' '.join(c['name'] for c in json.load(open('$STACK_DIR/stack.json'))['brew']['casks']))" 2>/dev/null)
+        # casks + casks_conditional: conditional casks (docker-desktop,
+        # visual-studio-code) are brew-installed by the stack too — the old
+        # list missed them silently (F2)
+        CASKS=$(python3 -c "
+import json
+m = json.load(open('$STACK_DIR/stack.json'))['brew']
+print(' '.join(c['name'] for c in m.get('casks', []) + m.get('casks_conditional', [])))" 2>/dev/null)
         for f in $FORMULAE; do
             if command -v brew &>/dev/null && brew list --formula "$f" &>/dev/null \
                && ! grep -qx "$f" <(printf "%s\n" "$MANIFEST_CONTENT"); then
@@ -237,6 +243,33 @@ if [ "$DEEP" = "1" ]; then
                 fi
             fi
         done
+        # Third pass (F3): stack apps NOT brew-managed but present in
+        # /Applications — leftovers of an earlier broken teardown cycle
+        # (the cask uninstall removed only brew's record). brew uninstall
+        # cannot touch these; offer removal of the app folder directly.
+        # Rows "appdir\tname" are TAB-separated: app_glob may contain spaces.
+        APP_ROWS=$(python3 - "$STACK_DIR/stack.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))["brew"]
+rows = [f"{c['app_glob']}\t{c['name']}" for c in m.get("casks", [])]
+rows += [f"{c['app_glob']}\t{c['name']}" for c in m.get("casks_conditional", [])]
+print("\n".join(rows))
+PY
+)
+        while IFS=$'\t' read -r appdir cask; do
+            [ -n "$appdir" ] || continue
+            if command -v brew &>/dev/null && brew list --cask "$cask" >/dev/null 2>&1; then
+                continue   # brew-managed — the pass above already handled it
+            fi
+            for app in /Applications/"$appdir"*; do
+                [ -d "$app" ] || continue
+                if [ "$DRY" = "1" ]; then
+                    echo "[dry] would remove: $app (stack app, not brew-managed)"
+                elif confirm "Remove $app (stack app, not brew-managed — installed manually by an earlier broken teardown cycle)?"; then
+                    rm -rf "$app" && echo "✅ removed: $app"
+                fi
+            done
+        done <<< "$APP_ROWS"
     fi
 else
     echo "ℹ️ brew packages kept (run with --deep to uninstall the ones the stack added)"
