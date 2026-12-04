@@ -74,6 +74,27 @@ while IFS= read -r pkg; do
     fi
 done < <(echo "$BREW_PKGS" | tr '|' '\n') | sed 's/^/   /'
 
+# ── GitHub PAT expiry (GITHUB_TOKEN_EXPIRES in secrets) — same discipline as proxy ──
+GITHUB_EXPIRES=$(grep '^GITHUB_TOKEN_EXPIRES=' "$HOME/.stack-secrets.sh" 2>/dev/null | cut -d'"' -f2)
+if [ -n "$GITHUB_EXPIRES" ]; then
+    GEPOCH=$(date -j -f "%Y-%m-%d" "$GITHUB_EXPIRES" +%s 2>/dev/null)
+    if [ -n "$GEPOCH" ]; then
+        GDAYS=$(( (GEPOCH - $(date +%s)) / 86400 ))
+        if [ "$GDAYS" -lt 0 ]; then
+            echo "❌ GitHub PAT expired on $GITHUB_EXPIRES — renew (github.com/settings/tokens), update GITHUB_TOKEN_EXPIRES in the form"
+            STALE=$((STALE+1))
+        elif [ "$GDAYS" -lt 7 ]; then
+            echo "⚠️  GitHub PAT expires in $GDAYS days ($GITHUB_EXPIRES) — renew soon"
+        else
+            echo "✅ GitHub PAT valid ($GDAYS days left)"
+        fi
+    else
+        echo "⚠️ GITHUB_TOKEN_EXPIRES unrecognized: '$GITHUB_EXPIRES' (use YYYY-MM-DD)"
+    fi
+else
+    echo "ℹ️ GitHub PAT: no expiry tracked (add GITHUB_TOKEN_EXPIRES to the form)"
+fi
+
 # ── Craft Apps (official releases: github.com/storytold/<app>)
 CRAFT_LIST=$(python3 -c "import json; print(' '.join(json.load(open('$MANIFEST'))['craft_apps']))")
 for app in $CRAFT_LIST; do
