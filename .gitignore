@@ -32,6 +32,7 @@ jupyter-env/
 manim-env/
 paraview-mcp-env/
 serena-mcp-env/
+.serena/
 
 # Craft Apps: headless CLIs and DMG cache
 craft-cli/

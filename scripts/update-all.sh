@@ -14,6 +14,14 @@ stack_lock_acquire
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Network: route downloads through the proxy (pip/uv/git/brew read these env
+# vars) — mirror of setup.sh's proxy init (reviewer R1: the serena venv
+# update needs it; source is set-safe, the secrets file may be absent)
+if [ -f "$HOME/.stack-secrets.sh" ]; then
+    source "$STACK_DIR/scripts/proxy.sh" || true
+    "$STACK_DIR/scripts/proxy.sh" git on >/dev/null 2>&1 || true
+fi
+
 manifest_list() { # $1 = dotted key path (e.g. brew.formulae, python.jupyter_env)
     python3 - "$STACK_DIR/stack.json" "$1" <<PYHELP
 import json, sys
@@ -228,7 +236,7 @@ update_venv jupyter-env $(manifest_list python.jupyter_env)
 
 # Serena MCP venv: re-resolve latest from git (dev build, no version pin).
 # Not via update_venv's activate+pip — the install needs uv (same as setup.sh);
-# proxy env is exported by update-all.sh's setup stage at the top.
+# proxy env comes from the proxy init right after the lock acquire (reviewer R1).
 if [ -x "$STACK_DIR/serena-mcp-env/bin/serena" ]; then
     if uv pip install --upgrade --python "$STACK_DIR/serena-mcp-env/bin/python" "$(manifest_list python.serena_env)" >/dev/null 2>&1; then
         echo "  serena-mcp-env: updated"

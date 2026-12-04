@@ -135,9 +135,10 @@ fi
 if [ -f "$STACK_DIR/.brew-pre-manifest.txt" ]; then
     MANIFEST_CONTENT=$(cat "$STACK_DIR/.brew-pre-manifest.txt")
 fi
-for d in manim-env jupyter-env paraview-mcp-env julia-mcp-env \
-         paraview-mcp manim-mcp julia-mcp tldraw-mcp aris-research-repo \
-         WolframLanguageForJupyter skills-store craft-cli craft-downloads; do
+for d in manim-env jupyter-env paraview-mcp-env julia-mcp-env serena-mcp-env \
+         paraview-trame-env paraview-mcp manim-mcp julia-mcp tldraw-mcp \
+         aris-research-repo WolframLanguageForJupyter skills-store craft-cli \
+         craft-downloads; do
     rmdir_ "$STACK_DIR/$d"
 done
 rmfile "$STACK_DIR/.opencode"
