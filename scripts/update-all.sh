@@ -54,9 +54,11 @@ ver_newer() { # $1 = installed, $2 = latest → true if $2 > $1
 # gained --automation-read-root, gridcraft 0.20.0 dropped it) — probe the
 # contract after each install/update and adjust the manifest automatically.
 craft_mcp_contract_decision() { # $1 = probe output → add|remove|no-op
+    # First branch stays case-sensitive (exact CLI error text); the add
+    # branch is case-insensitive — upstream wording varies (reviewer nit 1)
     if printf '%s' "$1" | grep -q "unknown option --automation-read-root"; then
         echo "remove"
-    elif printf '%s' "$1" | grep -qE "automation-read-root|requires both|files confined"; then
+    elif printf '%s' "$1" | grep -qiE "automation-read-root|requires both|files confined"; then
         echo "add"
     else
         echo "no-op"
@@ -64,28 +66,32 @@ craft_mcp_contract_decision() { # $1 = probe output → add|remove|no-op
 }
 
 craft_mcp_manifest_adjust() { # $1 = repo, $2 = decision (add|remove|no-op)
-    local repo=$1 decision=$2
+    # Sidecar (reviewer B1, вариант (а)): machine facts live in the gitignored
+    # stack.local.json, the tracked manifest stays a pure declaration — same
+    # pattern as .brew-pre-manifest. Merge-in: only the overridden app.
+    local repo=$1 decision=$2 sidecar="$STACK_DIR/stack.local.json"
     [ "$decision" = "no-op" ] && return 0
-    python3 - "$STACK_DIR/stack.json" "$repo" "$decision" "$APP_NAME" <<'PY'
+    python3 - "$sidecar" "$repo" "$decision" "$APP_NAME" <<'PY'
 import json, os, sys
 path, repo, decision, app_name = sys.argv[1:5]
-d = json.load(open(path))
-base = [f"__STACK__/craft-cli/{repo}-cli", "mcp"]
-desired = base + ["--automation-read-root", "__HOME__", "--automation-write-root", "__HOME__"] \
-    if decision == "add" else base
-for m in d["mcp"]:
-    if m["name"] == repo:
-        if m.get("command") == desired:
-            sys.exit(0)   # already right — nothing to write
-        m["command"] = desired
-        break
-else:
-    sys.exit(0)           # no manifest entry — nothing to adjust
+desired = ["__STACK__/craft-cli/" + repo + "-cli", "mcp"]
+if decision == "add":
+    desired += ["--automation-read-root", "__HOME__", "--automation-write-root", "__HOME__"]
+try:
+    d = json.load(open(path))
+except FileNotFoundError:
+    d = {}
+d.setdefault("mcp", {})
+cur = d["mcp"].get(repo, {})
+if cur.get("command") == desired:
+    sys.exit(0)               # sidecar already right — nothing to write
+cur["command"] = desired
+d["mcp"][repo] = cur
 tmpf = path + ".tmp"
 json.dump(d, open(tmpf, "w"), indent=1, ensure_ascii=False)
 open(tmpf, "a").write("\n")
-os.replace(tmpf, path)    # atomic, same pattern as gen-opencode-config
-print(f"  {app_name}: manifest mcp flags adjusted (contract: {'with' if decision == 'add' else 'without'} roots)")
+os.replace(tmpf, path)        # atomic, same pattern as gen-opencode-config
+print(f"  {app_name}: mcp contract adapted via stack.local.json ({'with' if decision == 'add' else 'without'} roots)")
 PY
 }
 
@@ -587,11 +593,16 @@ for repo in $(manifest_list craft_apps); do
             rm -f "$TMPZIP"
             # Task 11: a fresh CLI may support different roots flags than the
             # manifest assumes — probe it (timeout 3, closed stdin so a stdio
-            # server exits) and auto-adjust the manifest. Craft phase runs
-            # BEFORE step 14 (sync-agents regenerates configs from the
-            # manifest), so no extra gen-config call is needed here.
-            PROBE_OUT="$(timeout 3 "$CLIBIN" mcp </dev/null 2>&1 | head -20 || true)"
-            craft_mcp_manifest_adjust "$repo" "$(craft_mcp_contract_decision "$PROBE_OUT")"
+            # server exits) and record the override in the gitignored
+            # stack.local.json sidecar. Craft phase runs BEFORE step 15
+            # (sync-agents regenerates configs manifest+sidecar), so no extra
+            # gen-config call is needed here.
+            if command -v timeout >/dev/null 2>&1; then
+                PROBE_OUT="$(timeout 3 "$CLIBIN" mcp </dev/null 2>&1 | head -20 || true)"
+                craft_mcp_manifest_adjust "$repo" "$(craft_mcp_contract_decision "$PROBE_OUT")"
+            else
+                echo "  ⚠️ no timeout(1) — craft contract probe skipped (brew install coreutils)"
+            fi
         else
             echo "  $APP_NAME CLI: download failed"
         fi

@@ -34,6 +34,8 @@ paraview-mcp-env/
 serena-mcp-env/
 # .serena/ ignored except tracked .serena/project.yml (upstream serena convention)
 .serena/
+# machine-local mcp overrides (craft CLI contract probe) — like .brew-pre-manifest
+stack.local.json
 
 # Craft Apps: headless CLIs and DMG cache
 craft-cli/

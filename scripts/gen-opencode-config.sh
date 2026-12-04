@@ -143,6 +143,20 @@ import json, os, sys
 target = sys.argv[1]
 stack_dir = os.environ["STACK_JSON"].rsplit("/stack.json", 1)[0]
 manifest = json.load(open(os.environ["STACK_JSON"]))
+# Machine-local overrides (sidecar stack.local.json, gitignored — written by
+# update-all's craft contract probe). Applied BEFORE placeholder substitution:
+# sidecar commands hold __STACK__/__HOME__ placeholders, same as the manifest.
+OVERRIDABLE = {"command", "environment", "timeout"}
+sidecar = os.path.join(stack_dir, "stack.local.json")
+try:
+    local = json.load(open(sidecar))
+except (FileNotFoundError, json.JSONDecodeError):
+    local = {}
+for name, over in local.get("mcp", {}).items():
+    for m in manifest["mcp"]:
+        if m.get("name") == name:
+            for k in OVERRIDABLE & set(over):
+                m[k] = over[k]
 config = json.load(open(target))
 servers = {}
 browser_proxy = os.environ.get("STACK_PROXY_BROWSER_URL", "")
