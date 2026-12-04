@@ -89,8 +89,18 @@ cat > "$TARGET/.opencode/opencode.json" << 'CONF'
 }
 CONF
 
+# ── Department plugin: re-injects the department essentials into every model
+# request's system (survives compaction by construction — it fires per request,
+# not per session). Source: $STACK_DIR/plugins/ → project .opencode/plugins/
+if [ -d "$STACK_DIR/plugins" ]; then
+    mkdir -p "$TARGET/.opencode/plugins"
+    cp -R "$STACK_DIR/plugins/." "$TARGET/.opencode/plugins/"
+    echo "  Department plugin → $TARGET/.opencode/plugins/"
+fi
+
 # MCP servers come from stack.json (the manifest is the single source of
 # truth); python only assembles JSON — placeholders are substituted by sed below
+# __TARGET__ = the project folder (per-project resources: memory file, etc.)
 STACK_JSON="$STACK_DIR/stack.json" python3 - "$TARGET/.opencode/opencode.json" << 'PYEOF'
 import json, os, sys
 target = sys.argv[1]
@@ -125,6 +135,7 @@ sed -i '' \
     -e "s|__TLDRAW_ENTRY__|$TLDRAW_ENTRY|g" \
     -e "s|__BREWBIN__|$BREWBIN|g" \
     -e "s|__NPM_ROOT__|$NPM_ROOT|g" \
+    -e "s|__TARGET__|$TARGET|g" \
     "$TARGET/.opencode/opencode.json"
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"
