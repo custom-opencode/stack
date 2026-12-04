@@ -194,10 +194,20 @@ for fname in sorted(os.listdir(src)):
             out.append(line)
             if line.startswith("mode:"):
                 out.append("model: " + model)
+        # fallback: role file without a mode: line — insert after description:
+        if not any(l.startswith("model: ") for l in out) and any(l.startswith("description:") for l in out):
+            di = next(i for i, l in enumerate(out) if l.startswith("description:"))
+            out.insert(di + 1, "model: " + model)
     else:
         out = [l for l in lines if not l.startswith("model:")]
     open(os.path.join(dst, fname), "w").write("\n".join(out) + "\n")
     count += 1
 print(f"  AI department: {count} agents → {dst}")
+    # prune rendered agents that no longer exist in the source (audit R6)
+    srcs = {f[:-3] for f in os.listdir(src) if f.endswith(".md")}
+    for f in os.listdir(dst):
+        if f.endswith(".md") and f[:-3] not in srcs:
+            os.remove(os.path.join(dst, f))
+            print(f"    pruned stale agent: {f}")
 PYEOF
 fi

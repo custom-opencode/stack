@@ -1,3 +1,7 @@
+---
+name: ai-team
+description: Orchestrate the AI department — decompose goals, delegate to role subagents (implementer/reviewer/tester/researcher), verify with reviewer CLEAN + tester evidence before reporting. Use for any multi-step development task in an attached project.
+---
 # Skill: ai-team
 
 # AI Department Orchestration

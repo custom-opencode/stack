@@ -67,21 +67,21 @@ BREW_OUTDATED=$(brew outdated --verbose 2>/dev/null | grep -E "$BREW_PKGS" || tr
 while IFS= read -r pkg; do
     [ -n "$pkg" ] || continue
     if echo "$BREW_OUTDATED" | grep -q "$pkg"; then
-        echo "⬆️ brew: $pkg — $(echo "$BREW_OUTDATED" | grep "$pkg" | awk '{print $NF}')"
+        echo "   ⬆️ brew: $pkg — $(echo "$BREW_OUTDATED" | grep "$pkg" | awk '{print $NF}')"
         STALE=$((STALE+1))
     else
-        echo "✅ brew: $pkg (current)"
+        echo "   ✅ brew: $pkg (current)"
     fi
-done < <(echo "$BREW_PKGS" | tr '|' '\n') | sed 's/^/   /'
+done < <(echo "$BREW_PKGS" | tr '|' '\n')
 
-# ── GitHub PAT expiry (GITHUB_TOKEN_EXPIRES in secrets) — same discipline as proxy ──
-GITHUB_EXPIRES=$(grep '^GITHUB_TOKEN_EXPIRES=' "$HOME/.stack-secrets.sh" 2>/dev/null | cut -d'"' -f2)
+# ── GitHub PAT expiry (GH_STACK_TOKEN_EXPIRES in secrets) — same discipline as proxy ──
+GITHUB_EXPIRES=$(grep '^GH_STACK_TOKEN_EXPIRES=' "$HOME/.stack-secrets.sh" 2>/dev/null | cut -d'"' -f2)
 if [ -n "$GITHUB_EXPIRES" ]; then
     GEPOCH=$(date -j -f "%Y-%m-%d" "$GITHUB_EXPIRES" +%s 2>/dev/null)
     if [ -n "$GEPOCH" ]; then
         GDAYS=$(( (GEPOCH - $(date +%s)) / 86400 ))
         if [ "$GDAYS" -lt 0 ]; then
-            echo "❌ GitHub PAT expired on $GITHUB_EXPIRES — renew (github.com/settings/tokens), update GITHUB_TOKEN_EXPIRES in the form"
+            echo "❌ GitHub PAT expired on $GITHUB_EXPIRES — renew (github.com/settings/tokens), update GH_STACK_TOKEN_EXPIRES in the form"
             STALE=$((STALE+1))
         elif [ "$GDAYS" -lt 7 ]; then
             echo "⚠️  GitHub PAT expires in $GDAYS days ($GITHUB_EXPIRES) — renew soon"
@@ -89,10 +89,10 @@ if [ -n "$GITHUB_EXPIRES" ]; then
             echo "✅ GitHub PAT valid ($GDAYS days left)"
         fi
     else
-        echo "⚠️ GITHUB_TOKEN_EXPIRES unrecognized: '$GITHUB_EXPIRES' (use YYYY-MM-DD)"
+        echo "⚠️ GH_STACK_TOKEN_EXPIRES unrecognized: '$GITHUB_EXPIRES' (use YYYY-MM-DD)"
     fi
 else
-    echo "ℹ️ GitHub PAT: no expiry tracked (add GITHUB_TOKEN_EXPIRES to the form)"
+    echo "ℹ️ GitHub PAT: no expiry tracked (add GH_STACK_TOKEN_EXPIRES to the form)"
 fi
 
 # ── Craft Apps (official releases: github.com/storytold/<app>)
@@ -289,4 +289,5 @@ fi
 echo ""
 echo "=== Result: $STALE stale, $FAILED failed checks ==="
 [ "$STALE" -gt 0 ] && echo "Run: bash $STACK_DIR/scripts/update-all.sh"
+[ "$FAILED" -gt 0 ] && exit 1
 exit 0

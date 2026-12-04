@@ -60,17 +60,10 @@ for r in roles:
     assert not unknown, f"agents/{r}.md frontmatter has unknown keys: {unknown}"
 print("manifest OK (agents consistent)")
 PYEOF
-# one-line arrays that the grep-based parsers require (same patterns, same
-# verdict: any empty extraction = the manifest was pretty-reformatted)
-if tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"formulae": \[[^]]*\]' \
-   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"vscode_extensions": \[[^]]*\]' \
-   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"craft_apps": \[[^]]*\]' \
-   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"jupyter_env": \[[^]]*\]' \
-   && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"paraview_trame_env": \[[^]]*\]'; then
-    ok "stack.json manifest (16 MCP, official opencode tap, craft apps, agents, parser-safe format)"
-else
-    bad "stack.json lost the single-line array format required by setup.sh/update-all.sh parsers"
-fi
+# manifest format: parsers are python-based now (manifest_list/_manifest_field),
+# so the old "single-line arrays" constraint is obsolete — JSON validity above
+# is the guard. Any NEW grep-based consumer would need its own guard here.
+ok "stack.json manifest (16 MCP, official opencode tap, craft apps, agents, python parsers)"
 
 # 4. Template integrity: placeholder + markers the render pipeline depends on
 grep -q '{{STACK}}' "$STACK_DIR/AGENTS.template.md" || bad "AGENTS.template.md lost the {{STACK}} placeholder"

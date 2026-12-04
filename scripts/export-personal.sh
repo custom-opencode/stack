@@ -36,6 +36,7 @@ echo "=== Collecting stack personal data → $DEST ==="
 copy "$STACK_DIR/projects.txt"
 copy "$STACK_DIR/first-start.txt"
 copy "$HOME/.stack-secrets.sh"
+copy "$HOME/.opencode-sessions"
 copy "$HOME/skills"
 
 echo ""
