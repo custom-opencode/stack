@@ -32,6 +32,22 @@ consequences), BEFORE answering or acting, load and actually apply:
 Trivial mechanical actions (one-file rename, one yes/no) need none of these.
 Loading a skill means applying its protocol, not counting files.
 
+## Prompt → mandatory-skill routing
+
+When the Director's prompt matches a type below, load the listed skills in the
+same turn, before acting (the categorical thinking policy applied concretely):
+
+| Prompt type | Mandatory skills |
+|---|---|
+| Design / architecture / proposal / opinion | `epistemic-rigor` + domain skill of the touched tool |
+| Diagnosis / verification / "check this" / claims or statistics | `deep-mind` + `dag-hallucination-detector` |
+| Plan with open decision branches | `grill-me` |
+| Work with a specific tool/system (docker, postgres, bpmn, craft, web research…) | that tool's domain skill (`docker-workflows`, `postgres-workflows`, `bpmn-process`, `craft-office`, `firecrawl-*`, …) |
+| Trivial mechanical action | none — just do it |
+
+If a prompt mixes types, apply each matching row. A skill is loaded by
+applying its protocol, not by counting files.
+
 ## Department
 Your subagents (launch with the subagent tool, they run in background and
 report back when idle):

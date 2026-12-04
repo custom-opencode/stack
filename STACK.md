@@ -146,7 +146,7 @@ bash scripts/check-all.sh                           # everything must be ✅
 
 ## Global bootstrap (`/stack-connect`)
 
-The stack stays project-scoped; the ONLY global artifact is one slash-command installed by `bash scripts/global-bootstrap.sh` (`--remove` to uninstall): `/stack-connect` in ANY OpenCode session runs `new-project.sh` on the active folder (stack path baked in at generation; `sync-agents.sh` rewrites it on move). Then start a NEW session in that folder — the full layer (15 MCP, skills, AI department) loads on session start.
+The stack stays project-scoped; the ONLY global artifact is one slash-command installed by `bash scripts/global-bootstrap.sh` (`--remove` to uninstall): `/stack-connect` in ANY OpenCode session runs `new-project.sh` on the active folder (stack path baked in at generation; `sync-agents.sh` rewrites it on move). Then start a NEW session in that folder — the full layer (16 MCP, skills, AI department) loads on session start.
 
 **Dormant skills:** GPU/external-MCP ARIS skills (`run-experiment`, `experiment-queue`, `training-check`, `ablation-planner`) carry `metadata.opencode/autoinvoke: false` (injected by `sync-aris.sh`) — registered and explicitly loadable by ID, never auto-picked by the model.
 

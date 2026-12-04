@@ -77,7 +77,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | `export-personal.sh` | Collect personal files (registry, form, secrets) for backup/migration |
 | `import-personal.sh` | Restore personal files from an export backup on a new machine (+ expiry/registry diagnostics) |
 | `sync-agents.sh` | AGENTS.md + configs → all projects (`--prune` drops dead registry entries; rewrites paths if the stack moved) |
-| `gen-opencode-config.sh` | Generates `.opencode/opencode.json` (15 MCP + skills) with absolute paths |
+| `gen-opencode-config.sh` | Generates `.opencode/opencode.json` (16 MCP + skills) with absolute paths |
 | `sync-aris.sh` | ARIS skills → skills-store (list: aris-skills.txt) |
 | `consolidate-skills.sh` | Assemble skills-store + clean global skill dirs |
 | `craft-install.sh` | Install/update Craft Apps GUI |

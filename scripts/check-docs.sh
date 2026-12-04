@@ -32,7 +32,7 @@ UPDATE_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/update-all.sh" | 
 MCP_COUNT=$(python3 -c "import json; print(len(json.load(open('$STACK_DIR/stack.json'))['mcp']))" 2>/dev/null)
 grep -q "($SETUP_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "setup.sh really has $SETUP_STEPS steps — docs say otherwise"
 grep -q "$UPDATE_STEPS steps" "$STACK_DIR/AGENTS.template.md" || bad "update-all.sh really has $UPDATE_STEPS steps — docs say otherwise"
-grep -q "15 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 15 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 15"
+grep -q "16 MCP" "$STACK_DIR/AGENTS.template.md" && [ "$MCP_COUNT" -eq 16 ] || bad "MCP count: manifest says ${MCP_COUNT:-?}, docs say 16"
 ok "docs counters match script reality ($SETUP_STEPS setup steps, $UPDATE_STEPS update steps, $MCP_COUNT MCP)"
 
 # 3b. The manifest is valid JSON, internally consistent, and machine-parseable:
@@ -45,7 +45,7 @@ path = sys.argv[1]
 d = json.load(open(path))
 names = [m["name"] for m in d["mcp"]]
 assert len(names) == len(set(names)), f"duplicate MCP names: {names}"
-assert len(names) == 15, f"expected 15 MCP servers, got {len(names)}"
+assert len(names) == 16, f"expected 16 MCP servers, got {len(names)}"
 assert d["opencode"]["brew"] == "anomalyco/tap/opencode-v2"
 # agent roles ↔ files on disk
 roles = d.get("agents", {}).get("roles", [])
@@ -65,7 +65,7 @@ PYEOF
 if tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"formulae": \[[^]]*\]' \
    && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"vscode_extensions": \[[^]]*\]' \
    && tr -d '\n' < "$STACK_DIR/stack.json" | grep -oq '"craft_apps": \[[^]]*\]'; then
-    ok "stack.json manifest (15 MCP, official opencode tap, craft apps, agents, parser-safe format)"
+    ok "stack.json manifest (16 MCP, official opencode tap, craft apps, agents, parser-safe format)"
 else
     bad "stack.json lost the single-line array format required by setup.sh/update-all.sh parsers"
 fi
