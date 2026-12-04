@@ -6,7 +6,7 @@
 # command file with the stack path BAKED IN at generation time: the user
 # types `/stack-connect` in any OpenCode session, the agent runs
 # new-project.sh on the active folder, and a NEW session there has the full
-# layer (15 MCP + skills + AI department). Nothing else leaks globally.
+# layer (16 MCP + skills + AI department). Nothing else leaks globally.
 #
 # Usage:
 #   bash global-bootstrap.sh            # install / refresh the command

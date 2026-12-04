@@ -9,7 +9,7 @@
 
 The stack turns any folder on your Mac into a fully equipped AI workspace.
 OpenCode in an attached folder starts a **lead agent** with a full toolbox
-(15 MCP servers, 64 skills, 5 role agents, 5 slash-commands) and a small
+(16 MCP servers, 64 skills, 5 role agents, 5 slash-commands) and a small
 permission-governed department that decomposes your task, implements it in
 parallel where safe, reviews itself adversarially, verifies with evidence, and
 reports what is proven, inferred, or unknown. You are the Director: you set
