@@ -27,6 +27,34 @@ source "$STACK_DIR/scripts/proxy.sh"
 set -e
 proxy_browser_url
 
+# H2: resolve GH_STACK_TOKEN (env wins, else the secrets file — proxy.sh
+# already sourced it above). The token is never printed; github MCP is
+# disabled when nothing resolves (the remote URL alone can't authenticate).
+GH_TOKEN_RESOLVED=0
+if [ -n "${GH_STACK_TOKEN:-}" ]; then
+    GH_TOKEN_RESOLVED=1
+elif [ -f "$HOME/.stack-secrets.sh" ]; then
+    set +e
+    source "$HOME/.stack-secrets.sh" >/dev/null 2>&1 || true
+    set -e
+    if [ -n "${GH_STACK_TOKEN:-}" ]; then GH_TOKEN_RESOLVED=1; fi
+fi
+export STACK_GH_TOKEN_OK=$GH_TOKEN_RESOLVED
+
+# H1: pinned role-models must exist on THIS machine — otherwise a zero-user
+# with another provider gets broken roles. Verify against the real CLI;
+# opencode unavailable/error → keep pins (cannot know — do not break).
+if command -v opencode >/dev/null 2>&1; then
+    OPENCODE_MODELS_OUT="$(opencode models 2>/dev/null || true)"
+    if [ -n "$OPENCODE_MODELS_OUT" ]; then
+        export STACK_OPENCODE_MODELS="$OPENCODE_MODELS_OUT"
+    else
+        echo "  ⚠️ cannot verify models — keeping manifest pins"
+    fi
+else
+    echo "  ⚠️ opencode CLI not found — keeping manifest pins"
+fi
+
 TARGET="${1:-}"
 if [ -z "$TARGET" ]; then
     echo "Usage: $0 <target-folder>"; exit 1
@@ -129,6 +157,10 @@ for m in manifest["mcp"]:
     # the proxy secret is actually configured (empty = direct, config valid)
     if m["name"] == "playwright" and browser_proxy:
         entry["command"] += ["--proxy-server", browser_proxy]
+    # H2: github needs a resolvable token — without one the server is
+    # disabled but stays in the config (valid JSON, easy to re-enable)
+    if m["name"] == "github" and m.get("enabled", True):
+        entry["enabled"] = os.environ.get("STACK_GH_TOKEN_OK") == "1"
     if "environment" in m:
         entry["environment"] = m["environment"]
     servers[m["name"]] = entry
@@ -194,7 +226,7 @@ if [ -d "$STACK_DIR/commands" ]; then
     echo "  Department commands: /team/* → $TARGET/.opencode/commands/"
 fi
 
-# Department by default: new sessions in this project start with the Lead
+# ── Department by default: new sessions in this project start with the Lead
 python3 - "$TARGET/.opencode/opencode.json" << 'PYEOF'
 import json, sys
 target = sys.argv[1]
@@ -227,6 +259,14 @@ for fname in sorted(os.listdir(src)):
     role = fname[:-3]
     lines = open(os.path.join(src, fname)).read().replace("{{STACK}}", os.environ["STACK_JSON"].rsplit("/stack.json", 1)[0]).splitlines()
     model = models.get(role)
+    # H1: drop the pin when the provider is unavailable on this machine —
+    # the role then inherits the session model (existing no-model fallback)
+    if model and os.environ.get("STACK_OPENCODE_MODELS"):
+        avail = os.environ["STACK_OPENCODE_MODELS"]
+        provider = model.split("/")[0] + "/"
+        if not any(l.startswith(provider) for l in avail.splitlines()):
+            print(f"    ⚠️ model {model} not available on this machine — role {role} will inherit the session model")
+            model = None
     out = []
     if model:
         for line in lines:

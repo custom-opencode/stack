@@ -1,6 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
+# Platform gate (H3): the stack targets macOS — brew paths, casks, ParaView
+# app detection all assume it. Fail EARLY, in plain words, before any step.
+if [ "$(uname)" != "Darwin" ]; then
+    echo "❌ the stack targets macOS (Apple Silicon) — see README.md"
+    exit 1
+fi
+case "$(uname -m)" in
+    arm64)  ;;
+    x86_64) echo "⚠️ Apple Silicon recommended — running on x86_64 at your own risk" ;;
+    *)      echo "❌ unsupported architecture: $(uname -m) — the stack targets macOS (Apple Silicon)"; exit 1 ;;
+esac
+
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Maintenance monopoly: setup mutates brew/npm state like update-all.sh —

@@ -24,6 +24,9 @@ Download it to your terminal however you like — see <a href="https://opencode.
 git clone https://github.com/custom-opencode/stack.git <path>
 ```
 
+Platform: macOS (Apple Silicon; Intel x86_64 at your own risk), OpenCode v2.
+You don't edit anything by hand: after the first message the agent adapts the department's role models to what's actually available on your machine and disables the GitHub MCP if you don't have a token.
+
 **3. Start OpenCode from the stack folder**
 
 ```bash
