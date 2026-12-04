@@ -41,6 +41,11 @@ elif [ -f "$HOME/.stack-secrets.sh" ]; then
 fi
 export STACK_GH_TOKEN_OK=$GH_TOKEN_RESOLVED
 
+TARGET="${1:-}"
+if [ -z "$TARGET" ]; then
+    echo "Usage: $0 <target-folder>"; exit 1
+fi
+
 # H1: pinned role-models must exist on THIS machine — otherwise a zero-user
 # with another provider gets broken roles. Verify against the real CLI;
 # opencode unavailable/error → keep pins (cannot know — do not break).
@@ -53,11 +58,6 @@ if command -v opencode >/dev/null 2>&1; then
     fi
 else
     echo "  ⚠️ opencode CLI not found — keeping manifest pins"
-fi
-
-TARGET="${1:-}"
-if [ -z "$TARGET" ]; then
-    echo "Usage: $0 <target-folder>"; exit 1
 fi
 
 mkdir -p "$TARGET/.opencode"
@@ -264,7 +264,7 @@ for fname in sorted(os.listdir(src)):
     if model and os.environ.get("STACK_OPENCODE_MODELS"):
         avail = os.environ["STACK_OPENCODE_MODELS"]
         provider = model.split("/")[0] + "/"
-        if not any(l.startswith(provider) for l in avail.splitlines()):
+        if not any(l.strip().startswith(provider) for l in avail.splitlines()):
             print(f"    ⚠️ model {model} not available on this machine — role {role} will inherit the session model")
             model = None
     out = []
