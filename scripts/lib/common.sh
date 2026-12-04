@@ -88,7 +88,10 @@ def key(s):
 print(max(entries, key=key))'
     elif printf '1.9\n1.10\n' | sort -V 2>/dev/null | head -1 | grep -q '^1\.9$'; then
         local verced
-        verced=$(printf '%s\n' "$list" | grep -E '[0-9]')
+        # Filter on the BASE NAME (like the python branch), not the whole line:
+        # a versionless basename inside a versioned DIRECTORY path
+        # (/some/shared/ParaView.app) has no version and must be droppable.
+        verced=$(printf '%s\n' "$list" | grep -E '/[^/]*[0-9]')
         if [ -n "$verced" ]; then list="$verced"; fi   # normalization, see comment above
         printf '%s\n' "$list" | sort -V | tail -1
     else
