@@ -42,3 +42,4 @@ assets/
 # Scratch
 paraview-mcp/logs/
 .playwright-mcp/
+paraview-trame-env/
