@@ -183,7 +183,20 @@ create_venv() {
 }
 
 create_venv manim-env manim manimgl "setuptools<81" "mcp[cli]<2" "anyio[asyncio]<5"
-create_venv jupyter-env jupyterlab numpy matplotlib pandas sympy plotly ipywidgets openpyxl markitdown
+# package lists come from the manifest (no hardcode)
+JUPYTER_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"jupyter_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+create_venv jupyter-env $JUPYTER_PKGS
+
+# ParaView trame bridge venv: official Kitware recipe — python3.12 (same minor
+# as the ParaView bundle), NEVER installs vtk (conflicts with the bundled one).
+# Packages from the manifest; a standalone venv (no pip-in-bundle hacks).
+TRAME_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"paraview_trame_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+if [ ! -d "$STACK_DIR/paraview-trame-env" ]; then
+    python3.12 -m venv "$STACK_DIR/paraview-trame-env"
+    "$STACK_DIR/paraview-trame-env/bin/pip" install -q $TRAME_PKGS \
+        && echo "  paraview-trame-env ready (trame bridge; run: pvpython --venv $STACK_DIR/paraview-trame-env)" \
+        || echo "  paraview-trame-env: ⚠️ pip install failed"
+fi
 
 # ParaView MCP venv
 if [ ! -d "$STACK_DIR/paraview-mcp-env" ]; then

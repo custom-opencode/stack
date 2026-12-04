@@ -30,6 +30,8 @@
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
 - Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
 - Direct scripting (alternative, no MCP): the agent may write `paraview.simple` scripts and run them via `pvpython`/`pvbatch` — official Kitware automation, fewer moving parts than the pvserver bridge. ParaView 6.2+ adds `pvpython -m paraview.envs` (uv-managed venvs). Use the MCP when you need visual feedback (viewport screenshots); direct scripts for batch/one-shot jobs.
+- **Trame bridge (official Kitware web delivery)**: venv `$STACK/paraview-trame-env` (python3.12, NO vtk inside — conflicts with the bundled one; packages from `stack.json → python.paraview_trame_env`). Recipe, verified live: write a `@TrameApp()` script with `paraview.simple` pipeline → run `pvpython --venv $STACK/paraview-trame-env --force-offscreen-rendering script.py` → interactive web viewer + screenshot. Do NOT install trame into the ParaView bundle.
+- **PyVista route**: for pure mesh analysis/plotting without ParaView, `pyvista` in jupyter-env is the fast path (3-line plots instead of VTK verboseness; renders headless). Choose: MCP (interactive viewport feedback) → trame (web delivery to the human) → PyVista (quick mesh plots) → pvpython direct (batch jobs).
 - MCP tools: load_data, create_source, create_isosurface, create_slice, toggle_volume_rendering, color_by, rotate_camera, reset_camera, plot_over_line, warp_by_vector, create_streamline, get_pipeline.
 - Env: `$STACK/paraview-mcp-env`. Update: `brew upgrade --cask paraview` + `pip install -U` in that env. Docs: https://docs.paraview.org/
 
@@ -42,7 +44,7 @@
 ## 5. JupyterLab
 
 - Run: `source $STACK/jupyter-env/bin/activate && jupyter-lab` (stop: Ctrl+C). Kernels: Python 3.12 + Wolfram Language 15.
-- Packages: numpy, matplotlib, pandas, sympy, plotly, ipywidgets, openpyxl, markitdown.
+- Packages: numpy, matplotlib, pandas, sympy, plotly, ipywidgets, openpyxl, markitdown, **pyvista** (mesh analysis + offscreen rendering; `pv.OFF_SCREEN = True` works headless — verified). List lives in `stack.json → python.jupyter_env`.
 - Keys: `Shift+Enter` run, `A/B` cell above/below, `DD` delete, `M/Y` markdown/code, `Shift+M` merge.
 - The agent writes `.ipynb`; you open and run; or the agent executes cells via MCP. Update: `pip install --upgrade jupyterlab`. Docs: https://jupyterlab.readthedocs.io/
 
