@@ -174,7 +174,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
         *) echo "Usage: bash proxy.sh git [on|off]" ;;
         esac ;;
     test)
-        if [ -z "$PROXY_USER" ]; then
+        # Triple guard (S3): a partial secret (USER without PASS/HOST) must
+        # count as "not configured" — same rule as git on / _stack_proxy_export_env
+        if [ -z "$PROXY_HOST" ] || [ -z "$PROXY_USER" ] || [ -z "$PROXY_PASS" ]; then
             echo "Proxy not configured (optional) — checking direct route..."
             CODE=$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' https://api.github.com/zen)
             [ "$CODE" = "200" ] && echo "✅ direct GitHub access works" || echo "❌ direct access not working"

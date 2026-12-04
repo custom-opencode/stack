@@ -233,21 +233,28 @@ print(' '.join(c['name'] for c in m.get('casks', []) + m.get('casks_conditional'
                 fi
             fi
         done
-        for c in $CASKS; do
-            if command -v brew &>/dev/null && brew list --cask "$c" &>/dev/null \
-               && ! sed -n '/── casks:/,$p' <(printf "%s\n" "$MANIFEST_CONTENT") | grep -qx "$c"; then
-                if [ "$DRY" = "1" ]; then
-                    echo "[dry] would brew uninstall --cask: $c (installed by the stack, sudo password may be asked)"
-                elif confirm "brew uninstall --cask $c (installed by the stack, sudo password may be asked)?"; then
-                    run brew uninstall --cask "$c" && echo "✅ brew cask removed: $c"
+        # Guard (S1): a pre-manifest without the casks marker (ancient/corrupt
+        # file) makes the sed range empty → EVERY cask would count as
+        # stack-installed → over-removal. Fail safe: skip the cask pass,
+        # formulas stay as they are (grep -qx over all lines is marker-free).
+        if grep -q '── casks:' <(printf "%s\n" "$MANIFEST_CONTENT"); then
+            for c in $CASKS; do
+                if command -v brew &>/dev/null && brew list --cask "$c" &>/dev/null \
+                   && ! sed -n '/── casks:/,$p' <(printf "%s\n" "$MANIFEST_CONTENT") | grep -qx "$c"; then
+                    if [ "$DRY" = "1" ]; then
+                        echo "[dry] would brew uninstall --cask: $c (installed by the stack, sudo password may be asked)"
+                    elif confirm "brew uninstall --cask $c (installed by the stack, sudo password may be asked)?"; then
+                        run brew uninstall --cask "$c" && echo "✅ brew cask removed: $c"
+                    fi
                 fi
-            fi
-        done
+            done
+        else
+            echo "⚠️ pre-manifest has no casks section — skipping cask uninstall (verify manually: brew list --cask)"
+        fi
         # Third pass (F3): stack apps NOT brew-managed but present in
-        # /Applications — leftovers of an earlier broken teardown cycle
-        # (the cask uninstall removed only brew's record). brew uninstall
-        # cannot touch these; offer removal of the app folder directly.
-        # Rows "appdir\tname" are TAB-separated: app_glob may contain spaces.
+        # /Applications — offer removal of the app folder directly (brew
+        # uninstall cannot touch these). Rows "appdir\tname" are TAB-separated:
+        # app_glob may contain spaces.
         APP_ROWS=$(python3 - "$STACK_DIR/stack.json" <<'PY'
 import json, sys
 m = json.load(open(sys.argv[1]))["brew"]
@@ -265,8 +272,8 @@ PY
                 [ -d "$app" ] || continue
                 if [ "$DRY" = "1" ]; then
                     echo "[dry] would remove: $app (stack app, not brew-managed)"
-                elif confirm "Remove $app (stack app, not brew-managed — installed manually by an earlier broken teardown cycle)?"; then
-                    rm -rf "$app" && echo "✅ removed: $app"
+                elif confirm "Remove $app (stack app, not brew-managed — not owned by brew on this machine)?"; then
+                    run rm -rf "$app" && echo "✅ removed: $app"
                 fi
             done
         done <<< "$APP_ROWS"

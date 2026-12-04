@@ -6,9 +6,10 @@
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 source "$STACK_DIR/scripts/proxy.sh" status >/dev/null 2>&1 || true
-# Route gh through the proxy only when a proxy is actually configured
-# (no user → no valid proxy URL; forcing it would break direct connections)
-if [ -n "${PROXY_USER:-}" ]; then
+# Route gh through the proxy only when the FULL secret is configured (S3):
+# a partial one (USER without PASS/HOST) yields an empty URL, which would
+# break the connection — same triple rule as git on / _stack_proxy_export_env
+if [ -n "${PROXY_HOST:-}" ] && [ -n "${PROXY_USER:-}" ] && [ -n "${PROXY_PASS:-}" ]; then
     export http_proxy="$STACK_PROXY_HTTP" HTTP_PROXY="$STACK_PROXY_HTTP"
     export https_proxy="$STACK_PROXY_HTTP" HTTPS_PROXY="$STACK_PROXY_HTTP"
 fi
