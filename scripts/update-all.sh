@@ -50,7 +50,7 @@ echo ""
 # 1. GIT PULL (the repo itself)
 # ═══════════════════════════════════════
 
-echo ">>> 1/15 Repository..."
+echo ">>> 1/16 Repository..."
 cd "$STACK_DIR" || exit 1
 git pull --ff-only 2>/dev/null && echo "  Repository updated" || echo "  Repository already up to date or error"
 echo ""
@@ -59,7 +59,7 @@ echo ""
 # 2. HOMEBREW (stack packages only)
 # ═══════════════════════════════════════
 
-echo ">>> 2/15 Homebrew (stack packages only)..."
+echo ">>> 2/16 Homebrew (stack packages only)..."
 brew update
 # OpenCode: update the way it was installed (no assumptions about the method):
 #   brew-installed → brew upgrade; npm-installed → npm update; otherwise
@@ -85,7 +85,60 @@ esac
 brew upgrade $BREW_UPGRADE_PKGS 2>/dev/null || echo "  brew: some packages updated"
 brew cleanup --prune=all --quiet 2>/dev/null
 echo ""
-echo ">>> 3/15 Apple (Command Line Tools, system updates)..."
+
+# ── 3. BREW CASKS (GUI apps) ───────────────────────────────────
+# Upgrade the manifest casks via brew — brew is the single version owner
+# (AGENTS.md; the user disabled Docker Desktop's own auto-update for exactly
+# this). A RUNNING app is skipped with a message instead of being quit: a
+# cask upgrade must not kill the user's work silently (no osascript quit).
+# Conditional casks: install/update ONLY when the cask owns the install or
+# its 'when' condition (CLI missing) holds — never over a manual install.
+echo ">>> 3/16 Brew casks (GUI apps)..."
+CASK_ROWS=$(python3 - "$STACK_DIR/stack.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1]))["brew"]
+rows = [f"{c['name']} {c['app_glob']} 0" for c in m.get("casks", [])]
+rows += [f"{c['name']} {c['app_glob']} 1" for c in m.get("casks_conditional", [])]
+print("\n".join(rows))
+PY
+)
+while read -r cask appdir cond; do
+    [ -n "$cask" ] && [ -n "$appdir" ] || continue
+    if ! brew list --cask "$cask" >/dev/null 2>&1; then
+        # Not cask-managed: only a conditional cask whose CLI is genuinely
+        # missing gets installed (same guard as setup.sh); manual installs untouched
+        if [ "$cond" != "1" ]; then echo "  $cask: not cask-managed — skipped"; continue; fi
+        cli=$(python3 - "$STACK_DIR/stack.json" "$cask" <<'PY'
+import json, re, sys
+c = {x["name"]: x for x in json.load(open(sys.argv[1]))["brew"]["casks_conditional"]}[sys.argv[2]]
+m = re.search(r"([a-z][a-z-]*) CLI", c.get("when", ""))
+print(m.group(1) if m else "")
+PY
+)
+        if [ -n "$cli" ] && command -v "$cli" >/dev/null 2>&1; then
+            echo "  $cask: CLI present — skipped (conditional)"
+            continue
+        fi
+        if brew install --cask "$cask" >/dev/null 2>&1; then
+            echo "  $cask: ✅ installed (CLI was missing)"
+        else
+            echo "  $cask: ⚠️ install failed (check manually)"
+        fi
+        continue
+    fi
+    # Cask-managed: running app → skip (never kill the user's work silently)
+    if pgrep -f "/Applications/$appdir" >/dev/null 2>&1; then
+        echo "  $cask: запущен, обновление пропущено (close the app and re-run update-all.sh)"
+        continue
+    fi
+    if brew upgrade --cask "$cask" >/dev/null 2>&1; then
+        echo "  $cask: ✅"
+    else
+        echo "  $cask: ⚠️ upgrade failed (check manually)"
+    fi
+done <<< "$CASK_ROWS"
+echo ""
+echo ">>> 4/16 Apple (Command Line Tools, system updates)..."
 # 3. APPLE (Command Line Tools)
 # CLT is updated via softwareupdate (not via brew). An outdated CLT
 # breaks building brew formulae from source (see the pkgconf incident).
@@ -117,7 +170,7 @@ echo ""
 # 4. EXTERNAL MCP REPOS
 # ═══════════════════════════════════════
 
-echo ">>> 4/15 External MCP repositories..."
+echo ">>> 5/16 External MCP repositories..."
 for repo in paraview-mcp manim-mcp julia-mcp tldraw-mcp WolframLanguageForJupyter; do
     if [ -d "$STACK_DIR/$repo" ]; then
         (cd "$STACK_DIR/$repo" && git pull --ff-only 2>/dev/null && echo "  $repo: updated" || echo "  $repo: up to date or error")
@@ -131,7 +184,7 @@ echo ""
 # 5. TLDRAW MCP BUILD
 # ═══════════════════════════════════════
 
-echo ">>> 5/15 tldraw MCP build..."
+echo ">>> 6/16 tldraw MCP build..."
 if [ -d "$STACK_DIR/tldraw-mcp" ]; then
     cd "$STACK_DIR/tldraw-mcp" || exit 1
     npm install --silent || echo "  npm install: error (check the network)"
@@ -146,7 +199,7 @@ echo ""
 # 6. PYTHON VENVS (5)
 # ═══════════════════════════════════════
 
-echo ">>> 6/15 Python venv..."
+echo ">>> 7/16 Python venv..."
 
 update_venv() {
     local name=$1; shift
@@ -178,7 +231,9 @@ if [ -d "$STACK_DIR/paraview-mcp-env" ]; then
         echo "  ⚠️ ParaView MCP patch not applied (upstream signature changed) — check paraview_mcp_server.py"
     fi
     PV_SITES="$("$STACK_DIR/paraview-mcp-env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)"
-    cp "${PV_SITES:-$STACK_DIR/paraview-mcp-env/lib/python3.12/site-packages}/typing_extensions.py" \
+    # fallback via glob, not a pinned 3.12 literal (reviewer D3)
+    PV_SITES_FB="$(ls -d "$STACK_DIR/paraview-mcp-env"/lib/python3.*/site-packages 2>/dev/null | head -1)"
+    cp "${PV_SITES:-$PV_SITES_FB}/typing_extensions.py" \
         "$STACK_DIR/paraview-mcp/typing_extensions.py" 2>/dev/null || true
     echo "  paraview-mcp-env: updated (patches applied)"
 else
@@ -208,7 +263,7 @@ echo ""
 # 7. NPM GLOBAL CLI
 # ═══════════════════════════════════════
 
-echo ">>> 7/15 npm global CLI..."
+echo ">>> 8/16 npm global CLI..."
 NPM_GLOBALS="$(manifest_list npm.global) $(STACK_JSON="$STACK_DIR/stack.json" python3 -c 'import json, os; print(json.load(open(os.environ["STACK_JSON"]))["npm"]["tldraw_cli"])')"
 NPM_GLOBALS=$(echo "$NPM_GLOBALS" | tr ' ' '\n' | grep . | sed 's/$/@latest/' | paste -sd ' ' -)
 cd "$STACK_DIR" && npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
@@ -273,7 +328,7 @@ echo ""
 # 8. VS CODE EXTENSIONS
 # ═══════════════════════════════════════
 
-echo ">>> 8/15 VS Code extensions..."
+echo ">>> 9/16 VS Code extensions..."
 if command -v code >/dev/null 2>&1; then
     code --update-extensions >/dev/null 2>&1 && echo "  Extensions: updated" || echo "  Extensions: update skipped"
     echo "  VS Code updates itself automatically (self-update)"
@@ -286,7 +341,7 @@ echo ""
 # 9. ARIS SKILLS (list from aris-skills.txt)
 # ═══════════════════════════════════════
 
-echo ">>> 9/15 ARIS skills..."
+echo ">>> 10/16 ARIS skills..."
 if [ -d "$STACK_DIR/aris-research-repo" ]; then
     bash "$STACK_DIR/scripts/sync-aris.sh" --update || echo "  ARIS: sync skipped"
 else
@@ -298,7 +353,7 @@ echo ""
 # 10. STANDALONE SKILLS
 # ═══════════════════════════════════════
 
-echo ">>> 10/15 Skills (assemble into $STACK_DIR/skills-store)..."
+echo ">>> 11/16 Skills (assemble into $STACK_DIR/skills-store)..."
 bash "$STACK_DIR/scripts/consolidate-skills.sh" || echo "  Consolidation: skipped"
 echo ""
 
@@ -306,7 +361,7 @@ echo ""
 # 11. JULIA (environment migration + IJulia)
 # ═══════════════════════════════════════
 
-echo ">>> 11/15 Julia..."
+echo ">>> 12/16 Julia..."
 
 # Remember the current environment
 OLD_ENV=""
@@ -384,7 +439,7 @@ echo ""
 # 12. WOLFRAM
 # ═══════════════════════════════════════
 
-echo ">>> 12/15 Wolfram..."
+echo ">>> 13/16 Wolfram..."
 WOLFRAM_VER=$(wolframscript -code 'p = PacletInstall["Wolfram/AgentTools"]; Print[p["Version"]]' 2>/dev/null | head -1)
 if [ -n "$WOLFRAM_VER" ]; then
     echo "  AgentTools: $WOLFRAM_VER"
@@ -492,7 +547,7 @@ echo ""
 # 13. CHECK
 # ═══════════════════════════════════════
 
-echo ">>> 13/15 Stack check..."
+echo ">>> 14/16 Stack check..."
 bash "$STACK_DIR/scripts/check-all.sh"
 
 # ═══════════════════════════════════════
@@ -500,7 +555,7 @@ bash "$STACK_DIR/scripts/check-all.sh"
 # ═══════════════════════════════════════
 
 echo ""
-echo ">>> 14/15 AGENTS.md sync..."
+echo ">>> 15/16 AGENTS.md sync..."
 bash "$STACK_DIR/scripts/sync-agents.sh" --no-hint
 
 # ═══════════════════════════════════════
@@ -508,7 +563,7 @@ bash "$STACK_DIR/scripts/sync-agents.sh" --no-hint
 # ═══════════════════════════════════════
 
 echo ""
-echo ">>> 15/15 Final..."
+echo ">>> 16/16 Final..."
 echo "============================================"
 echo "  Update complete!"
 echo "============================================"

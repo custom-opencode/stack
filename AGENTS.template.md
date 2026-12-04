@@ -64,7 +64,7 @@ If `~/.stack-secrets.sh` does not exist, the stack is not configured yet. **You 
 | Script | Purpose |
 |:---:|:---:|
 | `setup.sh` | Clean-macOS install (13 steps, idempotent) |
-| `update-all.sh` | Full update (15 steps) + expiry tracking |
+| `update-all.sh` | Full update (16 steps) + expiry tracking |
 | `check-all.sh` | Health check (✅/❌ per component, incl. MCP modules) |
 | `check-docs.sh` | Doc-consistency check (counters, cross-references, assets) — run instead of hand-verifying docs |
 | `ecosystem-watch.sh` | Freshness/expiry report vs official upstreams (OpenCode tap, brew, Craft releases, npm, pypi, julialang, Wolfram license, proxy) — read-only |

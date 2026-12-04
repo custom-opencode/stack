@@ -29,10 +29,14 @@ fi
 # The app's bundled python version (python3.12 today, may change upstream):
 # same version-sort-with-fallback as the app selection (reviewer R1)
 PV_PYLIB="$(stack_highest_version_app "$(ls -d "$PVAPP/Contents/Libraries"/lib/python3.* 2>/dev/null)")"
+# last-resort fallbacks: first existing bundled python3.* lib / venv site-packages
+# (never a pinned 3.12 literal — the bundle/venv minor may change, reviewer D3)
+PV_PYLIB_FALLBACK="$(ls -d "$PVAPP/Contents/Libraries"/lib/python3.* 2>/dev/null | head -1)"
 # venv site-packages: resolved via the venv python itself (survives python upgrades)
 PV_VENV_SITES="$("$STACK_DIR/paraview-mcp-env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)"
+PV_VENV_SITES_FALLBACK="$(ls -d "$STACK_DIR/paraview-mcp-env"/lib/python3.*/site-packages 2>/dev/null | head -1)"
 
-export PYTHONPATH="$PVAPP/Contents/Python:${PV_PYLIB:-$PVAPP/Contents/Libraries/lib/python3.12}:${PV_VENV_SITES:-$STACK_DIR/paraview-mcp-env/lib/python3.12/site-packages}"
+export PYTHONPATH="$PVAPP/Contents/Python:${PV_PYLIB:-$PV_PYLIB_FALLBACK}:${PV_VENV_SITES:-$PV_VENV_SITES_FALLBACK}"
 export DYLD_LIBRARY_PATH="$PVAPP/Contents/Libraries:$PVAPP/Contents/Frameworks"
 
 # Auto-start headless pvserver if nothing is LISTENING on 11111.

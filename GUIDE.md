@@ -60,7 +60,7 @@ domain skill for the touched tool (each role carries its own skill kit).
 
 ## Maintenance
 
-- **Update everything:** `bash scripts/update-all.sh` (15 steps; may ask for
+- **Update everything:** `bash scripts/update-all.sh` (16 steps; may ask for
   sudo). Running Craft apps are quit for their update — you are asked first;
   unsaved documents are the one thing to close yourself.
 - **Check health:** `bash scripts/check-all.sh`; freshness/expiry report:

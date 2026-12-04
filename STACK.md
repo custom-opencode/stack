@@ -25,7 +25,7 @@
 
 - **Docker**: `docker compose` per project; `docker-mcp` MCP = `docker mcp gateway run --profile stack` (daemon must run). Profile `stack`: postgres server; browser automation is the dedicated `playwright` MCP. Docker Desktop is installed and updated by the stack via brew cask (user disables its own auto-update). Skill: `docker-workflows`.
 - **PostgreSQL**: client `psql`/`pg_dump`/`pg_restore` 19 (brew libpq, PATH via a managed .zshenv line); servers per project in docker-compose (`postgres:19`; image 18+ mounts the volume at `/var/lib/postgresql`). Skill: `postgres-workflows`.
-- **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`.
+- **Playwright**: `@playwright/mcp` (MCP, `tools.playwright.*`), chromium in ~/Library/Caches/ms-playwright; VS Code ext `ms-playwright.playwright`. Limits (honest): captchas are NOT solved — a site with a captcha is a dead end, report it to the human; mass sign-ups / bulk sends hit anti-bot walls and violate site TOS — don't automate those. When the proxy secret is configured (first-start form), the generated playwright MCP gets `--proxy-server <url>` from `~/.stack-secrets.sh` (browser traffic via the user's proxy; no secret → direct).
 - Java/Maven live outside the stack — the stack watches only what it installs.
 - Screenshots with the GUI visible (optional): open the GUI, File → Connect → localhost:11111, press `P` — then read `$STACK/paraview-mcp/screenshots/`.
 - Shutdown: close the GUI; `kill $(pgrep -f pvserver)`.
@@ -181,12 +181,12 @@ Workflow for the agent: load the `ai-team` skill. The human (Director) sets goal
 
 ```bash
 cd $STACK && bash scripts/ecosystem-watch.sh # freshness/expiry report vs official upstreams (read-only)
-cd $STACK && bash scripts/update-all.sh      # update everything (15 steps, see below)
+cd $STACK && bash scripts/update-all.sh      # update everything (16 steps, see below)
 cd $STACK && bash scripts/check-all.sh       # health check — everything must be ✅
 bash scripts/worktree-overlay.sh <path>      # new worktree with the stack layer overlaid (run from any project folder)
 ```
 
-`update-all.sh` covers: Homebrew packages + cleanup · Apple CLT/system updates (sudo) · external MCP repos · tldraw-mcp build · Python venvs (manim/jupyter/paraview/julia) · npm global CLIs + Chrome for tldraw · VS Code extensions · skills (ARIS + standalone) · Julia packages · Wolfram paclets · Craft Apps versions + headless CLIs · projects sync · expiry report (proxy, Wolfram).
+`update-all.sh` covers: Homebrew packages + cleanup · brew casks (GUI apps; running apps are skipped, not killed) · Apple CLT/system updates (sudo) · external MCP repos · tldraw-mcp build · Python venvs (manim/jupyter/paraview/julia) · npm global CLIs + Chrome for tldraw · VS Code extensions · skills (ARIS + standalone) · Julia packages · Wolfram paclets · Craft Apps versions + headless CLIs · projects sync · expiry report (proxy, Wolfram).
 
 ## Change rules (short)
 

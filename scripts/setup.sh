@@ -8,6 +8,13 @@ STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$STACK_DIR/scripts/lib/common.sh"
 stack_lock_acquire
 
+# venvs are created with python3.12 (brew installs python@3.12) — fail EARLY
+# with a clear hint instead of a confusing "venv: command not found" later (D3)
+command -v python3.12 >/dev/null 2>&1 || {
+    echo "❌ python3.12 not found — install python@3.12 first: brew install python@3.12"
+    exit 1
+}
+
 # Network: if the first-start data exists, route downloads through the proxy
 # (the whole first-start flow exists BECAUSE the network needs it — audit A1)
 if [ -f "$HOME/.stack-secrets.sh" ]; then
@@ -273,7 +280,9 @@ fi
 sed -i '' 's|log_dir = Path.home() / "paraview_logs"|log_dir = Path(os.environ.get("PARAVIEW_LOG_DIR", str(Path(__file__).resolve().parent / "logs")))|' \
     "$STACK_DIR/paraview-mcp/paraview_mcp_server.py" || true
 PV_SITES="$("$STACK_DIR/paraview-mcp-env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)"
-cp "${PV_SITES:-$STACK_DIR/paraview-mcp-env/lib/python3.12/site-packages}/typing_extensions.py" \
+# fallback via glob, not a pinned 3.12 literal (reviewer D3)
+PV_SITES_FB="$(ls -d "$STACK_DIR/paraview-mcp-env"/lib/python3.*/site-packages 2>/dev/null | head -1)"
+cp "${PV_SITES:-$PV_SITES_FB}/typing_extensions.py" \
     "$STACK_DIR/paraview-mcp/typing_extensions.py" 2>/dev/null || true
 
 # Julia MCP venv

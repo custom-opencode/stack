@@ -79,6 +79,17 @@ _stack_proxy_export_env() {
     fi
 }
 
+# Browser-facing proxy URL for generated configs (Playwright `--proxy-server`):
+# http://user:pass@host:port, or EMPTY when no proxy secret is configured —
+# callers treat empty as "no proxy argument" (the stack works direct).
+proxy_browser_url() {
+    STACK_PROXY_BROWSER_URL=""
+    if [ -n "$PROXY_HOST" ] && [ -n "$PROXY_USER" ] && [ -n "$PROXY_PASS" ]; then
+        STACK_PROXY_BROWSER_URL="$STACK_PROXY_HTTP"
+    fi
+    export STACK_PROXY_BROWSER_URL
+}
+
 _stack_proxy_expiry() {
     local epoch now diff fmt
     if [ -z "$STACK_PROXY_EXPIRES" ]; then

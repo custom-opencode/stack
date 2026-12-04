@@ -18,6 +18,15 @@ set -euo pipefail
 # Stack root = the folder containing this script
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Browser proxy (D1): proxy.sh resolves ~/.stack-secrets.sh and computes the
+# browser URL (empty when the secret is absent — then no --proxy-server is
+# written and the stack works direct). Secrets never go to stdout.
+# set +e around the source: the secrets file may be missing/garbled.
+set +e
+source "$STACK_DIR/scripts/proxy.sh"
+set -e
+proxy_browser_url
+
 TARGET="${1:-}"
 if [ -z "$TARGET" ]; then
     echo "Usage: $0 <target-folder>"; exit 1
@@ -108,13 +117,18 @@ stack_dir = os.environ["STACK_JSON"].rsplit("/stack.json", 1)[0]
 manifest = json.load(open(os.environ["STACK_JSON"]))
 config = json.load(open(target))
 servers = {}
+browser_proxy = os.environ.get("STACK_PROXY_BROWSER_URL", "")
 for m in manifest["mcp"]:
     if "type" in m and m["type"] == "remote":
         entry = {"type": "remote", "url": m["url"], "enabled": m.get("enabled", True), "timeout": m["timeout"]}
         if "headers" in m:
             entry["headers"] = m["headers"]
     else:
-        entry = {"type": "local", "command": m["command"], "enabled": m.get("enabled", True), "timeout": m["timeout"]}
+        entry = {"type": "local", "command": list(m["command"]), "enabled": m.get("enabled", True), "timeout": m["timeout"]}
+    # Browser proxy (D1): only playwright gets --proxy-server, and only when
+    # the proxy secret is actually configured (empty = direct, config valid)
+    if m["name"] == "playwright" and browser_proxy:
+        entry["command"] += ["--proxy-server", browser_proxy]
     if "environment" in m:
         entry["environment"] = m["environment"]
     servers[m["name"]] = entry
