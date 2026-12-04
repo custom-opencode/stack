@@ -443,6 +443,22 @@ EOF
 else
     echo "  $OC_CONF: already exists, not touching"
 fi
+# Policies: hard-deny the irreversible (full-rights PAT 'stack-agent 1' exists;
+# policies cannot be disabled by repo configs or plugins — compensating control)
+python3 - "$OC_CONF" << 'PYPOL'
+import json, sys
+path = sys.argv[1]
+conf = json.load(open(path))
+pol = [
+  {"action": "shell", "resource": "gh repo delete *", "effect": "deny"},
+  {"action": "shell", "resource": "gh api -X DELETE repos/*", "effect": "deny"},
+  {"action": "github_delete_*", "resource": "*", "effect": "deny"}
+]
+if "policies" not in conf:
+    conf["policies"] = pol
+    open(path, "w").write(json.dumps(conf, indent=2, ensure_ascii=False) + "\n")
+    print("  policies: irreversible-destruction hard-deny installed")
+PYPOL
 
 # ═══════════════════════════════════════
 # 12. CHECK
