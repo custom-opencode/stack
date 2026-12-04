@@ -21,7 +21,12 @@ fi
 
 # ParaView
 echo -n "ParaView: "
-PVAPP=$(ls -d /Applications/ParaView*.app 2>/dev/null | head -1)
+# Highest version wins (ParaView-6.2.0.app vs ParaView.app); helper falls
+# back to python3 tuple sort / plain head -1 when sort -V is unavailable (R1)
+PV_GLOB="$(ls -d /Applications/ParaView*.app 2>/dev/null)"
+source "$STACK_DIR/scripts/lib/common.sh"
+PVAPP="$(stack_highest_version_app "$PV_GLOB")"
+[ -n "$PVAPP" ] || PVAPP="$(echo "$PV_GLOB" | head -1)"
 if [ -n "$PVAPP" ] && [ -x "$PVAPP/Contents/bin/pvpython" ]; then
     PV_VER=$("$PVAPP/Contents/bin/pvpython" --version 2>/dev/null)
     if [ -n "$PV_VER" ]; then
@@ -113,7 +118,9 @@ fi
 echo -n "VS Code ext: "
 if command -v code >/dev/null 2>&1; then
     VS_EXTS=$(code --list-extensions 2>/dev/null)
-    MANIFEST_EXTS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
+    # python parse from the manifest — grep-parsers drift when the manifest
+    # is reformatted (audit A4); setup.sh installs exactly this list
+    MANIFEST_EXTS=$(python3 -c "import json; print(' '.join(json.load(open('$STACK_DIR/stack.json'))['vscode_extensions']))" 2>/dev/null)
     MISSING_EXT=""
     TOTAL_EXT=0
     for ext in $MANIFEST_EXTS; do

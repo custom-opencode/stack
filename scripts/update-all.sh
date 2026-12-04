@@ -7,22 +7,10 @@
 
 set -uo pipefail
 
-# Maintenance monopoly: only ONE update across all sessions at a time
-# (brew/npm locks are not reentrant; two parallel leads would corrupt state).
-LOCK="$HOME/.stack-maintenance.lock"
-trap 'exit 1' TERM INT HUP
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-if ! mkdir "$LOCK" 2>/dev/null; then
-    OLD_PID=$(cat "$LOCK" 2>/dev/null)
-    if [ -n "$OLD_PID" ] && ! kill -0 "$OLD_PID" 2>/dev/null; then
-        echo "⚠️ stale lock from dead PID $OLD_PID — removing"
-        rm -rf "$LOCK" && mkdir "$LOCK"
-    else
-        echo "❌ Another maintenance run is active (lock: $LOCK, pid: $OLD_PID) — wait or kill it"
-        exit 1
-    fi
-fi
-printf '%s\n' "$$" > "$LOCK"
+# Maintenance monopoly: shared lib (same block used to be copy-pasted in
+# 4 scripts — audit 2026-12-04).
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+stack_lock_acquire
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
@@ -32,8 +20,25 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."):
     d = d[k]
-print(" ".join(d))
+print(" ".join(v.strip('"') for v in d))
 PYHELP
+}
+
+ver_newer() { # $1 = installed, $2 = latest → true if $2 > $1
+    # Semantic compare split on dots: string inequality is wrong for 1.10 vs 1.9 (audit A6).
+    # Non-numeric components are sanitized to their leading digits (reviewer K4)
+    [ "$1" = "$2" ] && return 1
+    local -a A B
+    IFS=. read -ra A <<< "$1"
+    IFS=. read -ra B <<< "$2"
+    local i a b
+    for i in 0 1 2 3; do
+        a=${A[i]:-0}; b=${B[i]:-0}
+        if [[ "$a" =~ ^[0-9]+ ]]; then a=${BASH_REMATCH[0]}; else a=0; fi
+        if [[ "$b" =~ ^[0-9]+ ]]; then b=${BASH_REMATCH[0]}; else b=0; fi
+        [ "$a" -eq "$b" ] || return $(( b > a ? 0 : 1 ))
+    done
+    return 1
 }
 
 echo "============================================"
@@ -191,7 +196,7 @@ else
     echo "  julia-mcp-env: not found, skipping"
 fi
 if [ -d "$STACK_DIR/paraview-trame-env" ]; then
-    TRAME_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"paraview_trame_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+    TRAME_PKGS=$(python3 -c "import json; print(' '.join(json.load(open('$STACK_DIR/stack.json'))['python']['paraview_trame_env']))" 2>/dev/null)
     "$STACK_DIR/paraview-trame-env/bin/pip" install --upgrade --quiet $TRAME_PKGS 2>/dev/null \
         && echo "  paraview-trame-env: updated" || echo "  paraview-trame-env: ⚠️ update failed"
 else
@@ -204,7 +209,7 @@ echo ""
 # ═══════════════════════════════════════
 
 echo ">>> 7/15 npm global CLI..."
-NPM_GLOBALS="$(manifest_list npm.global) $(python3 -c 'import json; print(json.load(open("$STACK_DIR/stack.json"))["npm"]["tldraw_cli"])')"
+NPM_GLOBALS="$(manifest_list npm.global) $(STACK_JSON="$STACK_DIR/stack.json" python3 -c 'import json, os; print(json.load(open(os.environ["STACK_JSON"]))["npm"]["tldraw_cli"])')"
 NPM_GLOBALS=$(echo "$NPM_GLOBALS" | tr ' ' '\n' | grep . | sed 's/$/@latest/' | paste -sd ' ' -)
 cd "$STACK_DIR" && npm install -g --allow-scripts=puppeteer $NPM_GLOBALS || echo "  npm: partial update (sudo may be needed, or check the network)"
 echo "  firecrawl-cli: $(firecrawl --version 2>/dev/null || echo 'not installed')"
@@ -424,7 +429,7 @@ for repo in $(manifest_list craft_apps); do
         | grep -o '"tag_name": "[^"]*"' | cut -d'"' -f4 | sed 's/^v//')
     if [ -z "$INSTALLED" ]; then
         echo "  $APP_NAME: not installed (install: bash $STACK_DIR/scripts/craft-install.sh)"
-    elif [ -n "$LATEST" ] && [ "$INSTALLED" != "$LATEST" ]; then
+    elif [ -n "$LATEST" ] && ver_newer "$INSTALLED" "$LATEST"; then
         echo "  $APP_NAME: $INSTALLED → $LATEST available — updating GUI via craft-install.sh"
         CRAFT_GUI_OUTDATED=1
     else

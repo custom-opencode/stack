@@ -3,6 +3,11 @@ set -euo pipefail
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Maintenance monopoly: setup mutates brew/npm state like update-all.sh —
+# must not run in parallel with any other maintenance script (audit A1).
+source "$STACK_DIR/scripts/lib/common.sh"
+stack_lock_acquire
+
 # Network: if the first-start data exists, route downloads through the proxy
 # (the whole first-start flow exists BECAUSE the network needs it — audit A1)
 if [ -f "$HOME/.stack-secrets.sh" ]; then
@@ -68,7 +73,7 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 for k in sys.argv[2].split("."):
     d = d[k]
-print(" ".join(d))
+print(" ".join(v.strip('"') for v in d))
 PYHELP
 }
 BREW_FORMULAE=$(manifest_list brew.formulae)
@@ -232,7 +237,7 @@ create_venv jupyter-env $JUPYTER_PKGS
 # ParaView trame bridge venv: official Kitware recipe — python3.12 (same minor
 # as the ParaView bundle), NEVER installs vtk (conflicts with the bundled one).
 # Packages from the manifest; a standalone venv (no pip-in-bundle hacks).
-TRAME_PKGS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"paraview_trame_env": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"' | tr '\n' ' ')
+TRAME_PKGS=$(manifest_list python.paraview_trame_env)
 if [ ! -d "$STACK_DIR/paraview-trame-env" ]; then
     python3.12 -m venv "$STACK_DIR/paraview-trame-env"
 fi
@@ -308,8 +313,9 @@ firecrawl setup workflows >/dev/null 2>&1 || true
 echo "  tldraw CLI..."
 npm install -g --allow-scripts=puppeteer "@kitschpatrol/tldraw-cli@latest"
 
-# npm globals from the manifest (single source of truth, like brew formulae)
-NPM_GLOBALS="$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')"
+# npm globals from the manifest — python parse (single source of truth;
+# grep-parsers drifted from the manifest before — audit A4)
+NPM_GLOBALS="$(manifest_list npm.global)"
 for pkg in $NPM_GLOBALS; do
     if npm ls -g "$pkg" >/dev/null 2>&1; then
         echo "  $pkg: already installed"
@@ -343,7 +349,8 @@ mkdir -p "$STACK_DIR/craft-cli"
 CRAFT_REPOS=$(manifest_list craft_apps)
 # Fallback in case the GitHub API is unavailable (update-all.sh will
 # upgrade to the current versions itself later).
-CRAFT_FALLBACK=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"craft_cli_fallback": {[^}]*}' | grep -o '"[a-z]*": "[^"]*"' | sed 's/"//g; s/: /=/' | tr '\n' ' ')
+# python dict parse, "name=ver" lines — sed/grep over nested JSON was fragile (audit A4)
+CRAFT_FALLBACK=$(python3 -c "import json; d=json.load(open('$STACK_DIR/stack.json'))['craft_cli_fallback']; print('\n'.join(f'{k}={v}' for k, v in d.items()))" 2>/dev/null)
 for name in $CRAFT_REPOS; do
     ver=$(curl -s --max-time 20 "https://api.github.com/repos/storytold/$name/releases/latest" \
         | grep -o '"tag_name": "[^"]*"' | cut -d'"' -f4 | sed 's/^v//')

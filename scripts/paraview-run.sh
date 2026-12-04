@@ -14,15 +14,21 @@
 set -uo pipefail
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# ParaView app: glob covers both "ParaView-6.2.0.app" and plain "ParaView.app"
-PVAPP="$(ls -d /Applications/ParaView*.app 2>/dev/null | head -1)"
+# ParaView app: glob covers both "ParaView-6.2.0.app" and plain "ParaView.app";
+# highest version wins — sort -V detected, else python3 tuple sort, else
+# plain head -1 (reviewer R1: sort -V is not guaranteed on BSD/macOS sort)
+PV_GLOB="$(ls -d /Applications/ParaView*.app 2>/dev/null)"
+source "$STACK_DIR/scripts/lib/common.sh"
+PVAPP="$(stack_highest_version_app "$PV_GLOB")"
+[ -n "$PVAPP" ] || PVAPP="$(echo "$PV_GLOB" | head -1)"
 if [ -z "$PVAPP" ]; then
     echo "ParaView app not found in /Applications" >&2
     exit 1
 fi
 
 # The app's bundled python version (python3.12 today, may change upstream):
-PV_PYLIB="$(ls -d "$PVAPP/Contents/Libraries"/lib/python3.* 2>/dev/null | sort -V | tail -1)"
+# same version-sort-with-fallback as the app selection (reviewer R1)
+PV_PYLIB="$(stack_highest_version_app "$(ls -d "$PVAPP/Contents/Libraries"/lib/python3.* 2>/dev/null)")"
 # venv site-packages: resolved via the venv python itself (survives python upgrades)
 PV_VENV_SITES="$("$STACK_DIR/paraview-mcp-env/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null)"
 

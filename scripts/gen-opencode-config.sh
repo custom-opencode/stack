@@ -99,7 +99,7 @@ if [ -d "$STACK_DIR/plugins" ]; then
 fi
 
 # MCP servers come from stack.json (the manifest is the single source of
-# truth); python only assembles JSON — placeholders are substituted by sed below
+# truth); python only assembles JSON — placeholders are substituted below (audit A3)
 # __TARGET__ = the project folder (per-project resources: memory file, etc.)
 STACK_JSON="$STACK_DIR/stack.json" python3 - "$TARGET/.opencode/opencode.json" << 'PYEOF'
 import json, os, sys
@@ -127,24 +127,43 @@ open(tmpf, "a").write("\n")
 os.replace(tmpf, target)   # atomic: a concurrent reader never sees a partial file
 PYEOF
 
-# Substitute the computed paths (quoted heredoc keeps {env:HOME} intact)
+# Substitute the computed paths — python str.replace, not sed: paths may
+# contain sed-special characters (audit A3). The result is validated
+# (json.load) BEFORE it becomes the live file; on failure no broken config
+# is left behind (tmp removed, exit 1).
 BREWBIN="$(dirname "$(command -v brew 2>/dev/null)" 2>/dev/null)"
 [ -n "$BREWBIN" ] || BREWBIN="/opt/homebrew/bin"
 NPM_ROOT="$(npm root -g 2>/dev/null)"
 [ -n "$NPM_ROOT" ] || NPM_ROOT="$BREWBIN/lib/node_modules"
-sed -i '' \
-    -e "s|__WOLFRAM_BIN__|$WOLFRAM_BIN|g" \
-    -e "s|__SCHEMA__|\$schema|g" \
-    -e "s|__WOLFRAM_BASE__|$WOLFRAM_BASE|g" \
-    -e "s|__STACK__|$STACK_DIR|g" \
-    -e "s|__HOME__|$HOME|g" \
-    -e "s|__JULIA_SERVER__|$JULIA_SERVER|g" \
-    -e "s|__MANIM_SERVER__|$MANIM_SERVER|g" \
-    -e "s|__TLDRAW_ENTRY__|$TLDRAW_ENTRY|g" \
-    -e "s|__BREWBIN__|$BREWBIN|g" \
-    -e "s|__NPM_ROOT__|$NPM_ROOT|g" \
-    -e "s|__TARGET__|$TARGET|g" \
-    "$TARGET/.opencode/opencode.json"
+if ! python3 - "$TARGET/.opencode/opencode.json" "$WOLFRAM_BIN" "$WOLFRAM_BASE" "$STACK_DIR" "$HOME" \
+    "$JULIA_SERVER" "$MANIM_SERVER" "$TLDRAW_ENTRY" "$BREWBIN" "$NPM_ROOT" "$TARGET" << 'PYEOF'
+import json, os, re, sys
+target = sys.argv[1]
+# Keys must be EXACTLY the __*__ placeholders stack.json contains (verified
+# against `grep -o '__[A-Z_]*__' stack.json`) — reviewer B3: an extra
+# __SCHEMA__ key shifted every value by one (__WOLFRAM_BIN__ became "$schema").
+keys = ["__WOLFRAM_BIN__", "__WOLFRAM_BASE__", "__STACK__", "__HOME__",
+        "__JULIA_SERVER__", "__MANIM_SERVER__", "__TLDRAW_ENTRY__", "__BREWBIN__",
+        "__NPM_ROOT__", "__TARGET__"]
+values = sys.argv[2:]
+assert len(keys) == len(values), (len(keys), len(values))
+subs = dict(zip(keys, values))
+text = open(target).read()
+for k, v in subs.items():
+    text = text.replace(k, v)
+leftover = re.findall(r"__[A-Z_]+__", text)
+assert not leftover, f"unsubstituted placeholders in config: {leftover}"
+tmpf = target + ".tmp"
+open(tmpf, "w").write(text)
+json.load(open(tmpf))       # validate before exposing the file
+os.replace(tmpf, target)    # atomic: a concurrent reader never sees a partial file
+PYEOF
+then
+    # no broken config may be left behind (audit A3)
+    rm -f "$TARGET/.opencode/opencode.json.tmp"
+    echo "  ❌ opencode.json substitution/validation failed — broken config not written"
+    exit 1
+fi
 
 echo "  OpenCode config: $TARGET/.opencode/opencode.json"
 
@@ -154,7 +173,9 @@ if [ -d "$STACK_DIR/commands" ]; then
     mkdir -p "$TARGET/.opencode/commands/team"
     for f in "$STACK_DIR"/commands/team/*.md; do
         [ -f "$f" ] || continue
-        sed "s|{{STACK}}|$STACK_DIR|g" "$f" > "$TARGET/.opencode/commands/team/$(basename "$f")"
+        # python str.replace, not sed: paths with sed-special chars (audit A3/N3)
+        STACK_PATH="$STACK_DIR" python3 -c 'import os, sys; open(sys.argv[2], "w").write(open(sys.argv[1]).read().replace("{{STACK}}", os.environ["STACK_PATH"]))' \
+            "$f" "$TARGET/.opencode/commands/team/$(basename "$f")"
     done
     echo "  Department commands: /team/* → $TARGET/.opencode/commands/"
 fi

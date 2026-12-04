@@ -25,7 +25,21 @@ npm_latest() {
 }
 
 semver_lt() { # a < b ?
-    [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" != "$2" ] && [ "$1" != "$2" ]
+    # sort -V is not guaranteed on every BSD/macOS sort — same detect/fallback
+    # pattern as stack_highest_version_app in lib/common.sh (reviewer C4)
+    [ "$1" != "$2" ] || return 1
+    if printf '1.9\n1.10\n' | sort -V 2>/dev/null | head -1 | grep -q '^1\.9$'; then
+        [ "$(printf '%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 - "$1" "$2" <<'PYEOF' | grep -q '^1$'
+import re, sys
+ver = lambda s: [int(x) for x in re.findall(r"\d+", s)] or [0]
+a, b = ver(sys.argv[1]), ver(sys.argv[2])
+print(1 if a < b else 0)
+PYEOF
+    else
+        [ "$1" = "$(printf '%s\n' "$1" "$2" | sort | head -1)" ]
+    fi
 }
 
 echo "=== Ecosystem watch ==="

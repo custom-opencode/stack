@@ -26,6 +26,19 @@ ok "scripts ↔ docs cross-references"
 [ "$(grep -c '^[a-z]' "$STACK_DIR/aris-skills.txt")" -eq 14 ] || bad "expected 14 entries in aris-skills.txt"
 ok "hard counters (12 standalone skills, 14 ARIS)"
 
+# 2b. skills-store reality ↔ numbers stated in STACK.md/GUIDE.md (audit A2:
+# the 64/37 counters used to drift silently). Count DIRECTORIES only
+# (ls -d */ — .DS_Store and stray files must not skew the count, reviewer K5).
+STORE_BAD=0
+STORE_COUNT=$(ls -d "$STACK_DIR"/skills-store/*/ 2>/dev/null | wc -l | tr -d ' ')
+FC_COUNT=$(ls -d "$STACK_DIR"/skills-store/firecrawl*/ 2>/dev/null | wc -l | tr -d ' ')
+[ "$STORE_COUNT" -eq 64 ] || { bad "skills-store has $STORE_COUNT dirs — STACK.md/GUIDE.md say 64"; STORE_BAD=1; }
+grep -q "Skills: 64" "$STACK_DIR/STACK.md" || { bad "STACK.md must state 'Skills: 64' (actual: $STORE_COUNT)"; STORE_BAD=1; }
+grep -q "64 skills" "$STACK_DIR/GUIDE.md" || { bad "GUIDE.md must state '64 skills' (actual: $STORE_COUNT)"; STORE_BAD=1; }
+[ "$FC_COUNT" -eq 37 ] || { bad "skills-store has $FC_COUNT firecrawl* dirs — STACK.md says 'Firecrawl 37'"; STORE_BAD=1; }
+grep -q "Firecrawl 37" "$STACK_DIR/STACK.md" || { bad "STACK.md must state 'Firecrawl 37' (actual: $FC_COUNT)"; STORE_BAD=1; }
+[ "$STORE_BAD" = 0 ] && ok "skills-store counters match docs (64 total, 37 firecrawl)"
+
 # 3. The numbers stated in AGENTS.template.md match the scripts' reality
 SETUP_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/setup.sh" | tail -1 | cut -d/ -f2)
 UPDATE_STEPS=$(grep -o '>>> [0-9]*/[0-9]*' "$STACK_DIR/scripts/update-all.sh" | tail -1 | cut -d/ -f2)

@@ -24,6 +24,13 @@ for a in "$@"; do
     esac
 done
 
+# Maintenance monopoly — EXCEPT --dry: a dry run changes nothing, so it is
+# allowed to inspect the stack even while another maintenance script runs.
+if [ "$DRY" != "1" ]; then
+    source "$STACK_DIR/scripts/lib/common.sh"
+    stack_lock_acquire
+fi
+
 confirm() {  # confirm "<question>"
     [ "$DRY" = "1" ] && return 1
     [ "$ASSUME_YES" = "1" ] && return 0
@@ -146,8 +153,8 @@ else
         rmfile "$STACK_DIR/AGENTS.md"   # non-git copy — nothing to restore
     fi
 fi
-# ── 7. npm global CLIs (list from stack.json) ──────────────────
-for pkg in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"global": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"tldraw_cli": "[^"]*"' | cut -d'"' -f4); do
+# ── 7. npm global CLIs (python parse from the manifest — audit A4) ──
+for pkg in $(python3 -c "import json; d=json.load(open('$STACK_DIR/stack.json'))['npm']; print(' '.join(d['global'] + [d['tldraw_cli']]))" 2>/dev/null); do
     if npm ls -g "$pkg" >/dev/null 2>&1; then
         if [ "$DRY" = "1" ]; then echo "[dry] would npm uninstall -g $pkg"
         elif confirm "npm uninstall -g $pkg (installed by the stack)?"; then
@@ -181,7 +188,7 @@ done
 
 # ── 8. VS Code extensions (the stack ones, list from stack.json) ──
 if command -v code &>/dev/null; then
-    for ext in $(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"vscode_extensions": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"') $(python3 -c "
+    for ext in $(python3 -c "import json; print(' '.join(json.load(open('$STACK_DIR/stack.json'))['vscode_extensions']))" 2>/dev/null) $(python3 -c "
 import json
 print(' '.join(e['name'] for e in json.load(open('$STACK_DIR/stack.json'))['vsix_extensions']))"); do
         if code --list-extensions 2>/dev/null | grep -q "^$ext$"; then
@@ -207,8 +214,8 @@ if [ "$DEEP" = "1" ]; then
         echo "⚠️ No pre-install manifest — cannot tell what the stack added."
         echo "   Skipping brew uninstall (use 'brew list' manually if needed)."
     else
-        FORMULAE=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"formulae": \[[^]]*\]' | grep -o '"[^"]*"' | sed '1d' | tr -d '"')
-        CASKS=$(tr -d '\n' < "$STACK_DIR/stack.json" | grep -o '"name": "[^"]*", "app_glob"' | cut -d'"' -f4)
+        FORMULAE=$(python3 -c "import json; print(' '.join(json.load(open('$STACK_DIR/stack.json'))['brew']['formulae']))" 2>/dev/null)
+        CASKS=$(python3 -c "import json; print(' '.join(c['name'] for c in json.load(open('$STACK_DIR/stack.json'))['brew']['casks']))" 2>/dev/null)
         for f in $FORMULAE; do
             if command -v brew &>/dev/null && brew list --formula "$f" &>/dev/null \
                && ! grep -qx "$f" <(printf "%s\n" "$MANIFEST_CONTENT"); then

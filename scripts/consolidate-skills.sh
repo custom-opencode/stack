@@ -11,21 +11,9 @@
 # Usage: bash consolidate-skills.sh
 
 set -uo pipefail
-# maintenance lock (same as update-all.sh) — one updater at a time
-LOCK="$HOME/.stack-maintenance.lock"
-trap 'exit 1' TERM INT HUP
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-if ! mkdir "$LOCK" 2>/dev/null; then
-    OLD_PID=$(cat "$LOCK" 2>/dev/null)
-    if [ -n "$OLD_PID" ] && ! kill -0 "$OLD_PID" 2>/dev/null; then
-        echo "⚠️ stale lock from dead PID $OLD_PID — removing"
-        rm -rf "$LOCK" && mkdir "$LOCK"
-    else
-        echo "❌ Another maintenance run is active (lock: $LOCK, pid: $OLD_PID) — wait or kill it"
-        exit 1
-    fi
-fi
-printf '%s\n' "$$" > "$LOCK"
+# maintenance lock — shared lib (same block used to be copy-pasted here)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+stack_lock_acquire
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STORE="$STACK_DIR/skills-store"

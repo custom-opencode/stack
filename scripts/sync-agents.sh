@@ -12,21 +12,9 @@
 #                                    #   add them to the registry
 
 set -uo pipefail
-# maintenance lock (same as update-all.sh) — one updater at a time
-LOCK="$HOME/.stack-maintenance.lock"
-trap 'exit 1' TERM INT HUP
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-if ! mkdir "$LOCK" 2>/dev/null; then
-    OLD_PID=$(cat "$LOCK" 2>/dev/null)
-    if [ -n "$OLD_PID" ] && ! kill -0 "$OLD_PID" 2>/dev/null; then
-        echo "⚠️ stale lock from dead PID $OLD_PID — removing"
-        rm -rf "$LOCK" && mkdir "$LOCK"
-    else
-        echo "❌ Another maintenance run is active (lock: $LOCK, pid: $OLD_PID) — wait or kill it"
-        exit 1
-    fi
-fi
-printf '%s\n' "$$" > "$LOCK"
+# maintenance lock — shared lib (same block used to be copy-pasted here)
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+stack_lock_acquire
 
 STACK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STACK_TEMPLATE="$STACK_DIR/AGENTS.template.md"
@@ -46,8 +34,11 @@ fi
 # on sync every project (and the stack itself) gets the actual path.
 STACK_AGENTS="$(mktemp)"
 REG_SNAPSHOT=""
-# One trap for both temp files (a second trap would overwrite this one)
-trap 'rm -f "$STACK_AGENTS" ${REG_SNAPSHOT:+"$REG_SNAPSHOT"}' EXIT
+# Chain temp-file cleanup INTO the lock's EXIT trap (stack_lock_acquire
+# already installed `stack_lock_release` on EXIT — a second trap would
+# overwrite it and leak the lock; reviewer B2). release() self-checks
+# ownership, so the chained call is a no-op for re-entrant children.
+trap 'rm -f "$STACK_AGENTS" ${REG_SNAPSHOT:+"$REG_SNAPSHOT"}; stack_lock_release' EXIT
 sed "s|{{STACK}}|$STACK_DIR|g" "$STACK_TEMPLATE" > "$STACK_AGENTS"
 
 # Render AGENTS.md for sessions inside the stack itself (local render; the
